@@ -4,14 +4,19 @@ import { db } from "./db.js";
 
 const router = express.Router();
 
-function getDeadlineStatus(deadline) {
+function getLocalDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getDeadlineStatus(deadline, todayStr) {
   if (!deadline) return "No Deadline";
   const target = new Date(`${deadline}T00:00:00`);
   if (Number.isNaN(target.getTime())) return "No Deadline";
 
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-
+  const now = new Date(`${todayStr}T00:00:00`);
   const diffDays = Math.round((target - now) / (1000 * 60 * 60 * 24));
   if (diffDays < 0) return "Overdue";
   if (diffDays === 0) return "Due Today";
@@ -20,20 +25,30 @@ function getDeadlineStatus(deadline) {
 }
 
 function formatDotTime(totalMinutes) {
-  const hour = Math.floor(totalMinutes / 60) % 24;
-  const minute = totalMinutes % 60;
+  const normalized = ((totalMinutes % 1440) + 1440) % 1440;
+  const hour = Math.floor(normalized / 60);
+  const minute = normalized % 60;
   return `${String(hour).padStart(2, "0")}.${String(minute).padStart(2, "0")}`;
+}
+
+function parseStartMinutes(startTime) {
+  const match = /^(\d{2}):(\d{2})$/.exec(String(startTime || "").trim());
+  if (!match) return 9 * 60;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return 9 * 60;
+  return hour * 60 + minute;
 }
 
 function buildPlanAndProposals({ goal, startTime, durationMinutes, tasks }) {
   const priorityRank = { High: 0, Medium: 1, Low: 2 };
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getLocalDateString();
 
   const pending = (Array.isArray(tasks) ? tasks : []).filter((t) => !t?.done);
 
   const enriched = pending
     .map((task) => {
-      const due = getDeadlineStatus(task.deadline);
+      const due = getDeadlineStatus(task.deadline, todayStr);
       let priority = "Low";
       if (due === "Overdue") priority = "High";
       else if (due === "Due Today" || due === "Tomorrow") priority = "Medium";
@@ -43,14 +58,17 @@ function buildPlanAndProposals({ goal, startTime, durationMinutes, tasks }) {
       if (priorityRank[a.priority] !== priorityRank[b.priority]) {
         return priorityRank[a.priority] - priorityRank[b.priority];
       }
-      return (a.deadline || "9999-12-31").localeCompare(b.deadline || "9999-12-31");
+      return (a.deadline || "9999-12-31").localeCompare(
+        b.deadline || "9999-12-31"
+      );
     });
 
-  const [startHour = 9, startMinute = 0] = String(startTime || "09:00")
-    .split(":")
-    .map(Number);
-  let cursor = startHour * 60 + startMinute;
-  const duration = Number(durationMinutes) || 60;
+  let cursor = parseStartMinutes(startTime);
+  const rawDuration = Number(durationMinutes);
+  const duration =
+    Number.isFinite(rawDuration) && rawDuration >= 15
+      ? Math.min(480, Math.round(rawDuration))
+      : 60;
 
   const plan = enriched.map((task, idx) => {
     const start = cursor;
@@ -80,7 +98,7 @@ function buildPlanAndProposals({ goal, startTime, durationMinutes, tasks }) {
       reason: `Ada tugas lewat deadline (${preview}${overdue.length > 2 ? ", ..." : ""}) yang berisiko menumpuk.`,
       impact: `Deadline berubah -> ${todayStr}`,
       payload: {
-        taskIds: overdue.map((t) => t.id),
+        taskIds: overdue.map((t) => String(t.id)),
         newDeadline: todayStr,
       },
     });
@@ -100,7 +118,10 @@ function buildPlanAndProposals({ goal, startTime, durationMinutes, tasks }) {
   return {
     plan,
     proposals,
-    goal: goal || "Prioritaskan tugas overdue dan siapkan sesi fokus",
+    goal:
+      typeof goal === "string" && goal.trim()
+        ? goal.trim()
+        : "Prioritaskan tugas overdue dan siapkan sesi fokus",
   };
 }
 
@@ -133,7 +154,10 @@ router.post("/study-plan", (req, res) => {
     let planId;
     db.exec("BEGIN");
     try {
-      const planInfo = insertPlanStmt.run(built.goal, JSON.stringify(built.plan));
+      const planInfo = insertPlanStmt.run(
+        built.goal,
+        JSON.stringify(built.plan)
+      );
       planId = Number(planInfo.lastInsertRowid);
 
       for (const prop of built.proposals) {
@@ -174,7 +198,8 @@ router.post("/actions/decide", (req, res) => {
     const { proposal_id, decision } = req.body || {};
     if (!proposal_id || !["approved", "rejected"].includes(decision)) {
       return res.status(400).json({
-        error: "proposal_id wajib ada dan decision harus 'approved' atau 'rejected'",
+        error:
+          "proposal_id wajib ada dan decision harus 'approved' atau 'rejected'",
       });
     }
 
@@ -201,11 +226,27 @@ router.post("/actions/decide", (req, res) => {
 
     db.exec("BEGIN");
     try {
-      db.prepare(`
-        UPDATE agent_proposals
-        SET status = ?, decided_at = ?
-        WHERE id = ?
-      `).run(decision, decidedAt, proposal_id);
+      const updated = db
+        .prepare(`
+          UPDATE agent_proposals
+          SET status = ?, decided_at = ?
+          WHERE id = ? AND status = 'pending'
+        `)
+        .run(decision, decidedAt, proposal_id);
+
+      if (updated.changes === 0) {
+        db.exec("ROLLBACK");
+        const latest = db
+          .prepare("SELECT * FROM agent_proposals WHERE id = ?")
+          .get(proposal_id);
+        return res.json({
+          ok: true,
+          idempotent: true,
+          proposal_id,
+          status: latest?.status || existing.status,
+          decided_at: latest?.decided_at || existing.decided_at,
+        });
+      }
 
       db.prepare(`
         INSERT INTO agent_audit_logs (proposal_id, decision, source, message)

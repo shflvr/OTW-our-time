@@ -7,19 +7,16 @@ import {
   indonesiaCollectiveLeave2026,
   internationalObservances,
 } from "./data/constants";
+
 import { getLocalDateString, getAvatarInitial } from "./utils/dateUtils";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import EditTaskModal from "./components/EditTaskModal";
-import { usePomodoro } from "./hooks/usePomodoro";
-import { useLocalStorage } from "./hooks/useLocalStorage";
 import {
   getDeadlineStatus,
   getTaskStats,
   filterAndSortTasks,
   isUrgent,
-  formatTimeRange,
-  parseTimeRange,
 } from "./utils/taskUtils";
 import { useFocusLog } from "./hooks/useFocusLog";
 import { buildSmartPlan } from "./utils/plannerUtils";
@@ -70,13 +67,17 @@ function App() {
   );
   const [selectedDate, setSelectedDate] = useState(getLocalDateString());
 
-  // PROFILE
+  // PROFILE & AVATAR
   const [name, setName] = useState(
     () => localStorage.getItem("otwize-name") || "OTWIZE User"
   );
   const [email, setEmail] = useState(
     () => localStorage.getItem("otwize-email") || ""
   );
+  const [avatarUrl, setAvatarUrl] = useState(
+    () => localStorage.getItem("otwize-avatar") || ""
+  );
+  const [avatarError, setAvatarError] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [notice, setNotice] = useState("");
@@ -105,7 +106,6 @@ function App() {
 
   const [timerMessage, setTimerMessage] = useState("");
   const finishedRef = useRef(false);
-  // Saran: guard tambahan untuk mencegah double increment saat transisi selesai timer
   const handlingFinishRef = useRef(false);
   const [focusLog, addFocusMinutes] = useFocusLog();
 
@@ -142,6 +142,15 @@ function App() {
   useEffect(() => {
     localStorage.setItem("otwize-email", email);
   }, [email]);
+
+  useEffect(() => {
+    if (avatarUrl) {
+      localStorage.setItem("otwize-avatar", avatarUrl);
+    } else {
+      localStorage.removeItem("otwize-avatar");
+    }
+    setAvatarError(false);
+  }, [avatarUrl]);
 
   useEffect(() => {
     localStorage.setItem("otwize-dark-mode", String(darkMode));
@@ -222,11 +231,45 @@ function App() {
     const timer = setInterval(updateTimer, 250);
 
     return () => clearInterval(timer);
-  }, [pomodoroRunning, pomodoroEndTime, pomodoroMode, completedSessions]);
+  }, [pomodoroRunning, pomodoroEndTime, pomodoroMode, completedSessions, addFocusMinutes]);
 
   const today = new Date();
   const todayString = getLocalDateString(today);
   const avatarLetter = getAvatarInitial(name);
+
+  // AVATAR UPLOAD
+  function handleAvatarUpload(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setNotice("Pilih file gambar (JPG, PNG, atau WebP).");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+
+        setAvatarUrl(canvas.toDataURL("image/jpeg", 0.82));
+        setNotice("Foto profil berhasil diperbarui!");
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  }
 
   // AUDIT LOG HELPER
   function pushAuditLog(message) {
@@ -242,11 +285,11 @@ function App() {
   }
 
   // TASK STATISTICS
-    const {
+  const {
     completed: completedTasks,
-  pending: pendingTasks,
-  percentage: progressPercentage,
-} = getTaskStats(tasks);
+    pending: pendingTasks,
+    percentage: progressPercentage,
+  } = getTaskStats(tasks);
 
   const filteredTasks = filterAndSortTasks(tasks, { search, filter, sort });
   const notifications = tasks.filter(isUrgent);
@@ -259,21 +302,24 @@ function App() {
   }
 
   function handleLogin(e) {
-    e.preventDefault();
+  e.preventDefault();
 
-    if (!email.trim() || !password.trim()) {
-      setNotice("Email dan password wajib diisi.");
-      return;
-    }
+  if (!email.trim() || !password.trim()) {
+    setNotice("Email dan password wajib diisi.");
+    return;
+  }
 
+  if (!name.trim() || name === "OTWIZE User") {
     const username = email.split("@")[0] || "OTWIZE User";
     const formattedName = username
       .replace(/[._-]+/g, " ")
       .replace(/\b\w/g, (letter) => letter.toUpperCase());
-
     setName(formattedName);
-    enterApp();
   }
+
+  setPassword("");
+  enterApp();
+}
 
   function handleRegister(e) {
     e.preventDefault();
@@ -385,7 +431,7 @@ function App() {
     if (plannerGenerated) setPlannerStale(true);
   }
 
-    function toggleTask(id) {
+  function toggleTask(id) {
     setTasks((previousTasks) =>
       previousTasks.map((task) =>
         task.id === id
@@ -409,9 +455,7 @@ function App() {
     if (plannerGenerated) setPlannerStale(true);
   }
 
-
   // NOTIFICATIONS
-
   const notificationCount = notifications.filter(
     (task) => !readNotifications.includes(task.id)
   ).length;
@@ -623,7 +667,9 @@ function App() {
               : `Kamu sudah menyelesaikan ${progressPercentage}% dari semua tugas. Semangat lanjut!`}
           </p>
         </section>
-          <WeeklyStats tasks={tasks} focusLog={focusLog} />
+
+        <WeeklyStats tasks={tasks} focusLog={focusLog} />
+
         <div className="content-grid">
           <section className="panel">
             <div className="panel-heading">
@@ -941,7 +987,6 @@ function App() {
   }
 
   // POMODORO TIMER
-
   function changePomodoroMode(mode) {
     setPomodoroRunning(false);
     setPomodoroEndTime(null);
@@ -1151,7 +1196,6 @@ function App() {
   }
 
   // AI STUDY PLANNER
-
   async function generateStudyPlan() {
     const pending = tasks.filter((task) => !task.done);
     if (pending.length === 0) {
@@ -1213,8 +1257,8 @@ function App() {
       }
     }
 
-       if (!result) {
-    result = buildSmartPlan(pending, {
+    if (!result) {
+      result = buildSmartPlan(pending, {
         startTime: studyStartTime,
         duration: studyDuration,
         todayString,
@@ -1265,7 +1309,6 @@ function App() {
     }
 
     if (proposal.tool === "reschedule_overdue_tasks") {
-      // Saran: samakan tipe id (string) agar cocok walau payload dari API berupa string/number
       const ids = new Set((proposal.payload?.taskIds || []).map(String));
       const newDeadline = proposal.payload?.newDeadline || todayString;
 
@@ -1519,7 +1562,9 @@ function App() {
                         {task.startTime} - {task.endTime} · {task.tag}
                       </p>
                       <small>Deadline: {task.deadline}</small>
-                      {task.reason && <small className="plan-reason">💡 {task.reason}</small>}
+                      {task.reason && (
+                        <small className="plan-reason">💡 {task.reason}</small>
+                      )}
                     </div>
 
                     <span
@@ -1570,7 +1615,43 @@ function App() {
         </div>
 
         <section className="panel profile-panel">
-          <div className="profile-avatar">{avatarLetter}</div>
+          <div className="profile-avatar">
+            {avatarUrl && !avatarError ? (
+              <img
+                src={avatarUrl}
+                alt={name}
+                className="profile-avatar-img"
+                onError={() => setAvatarError(true)}
+              />
+            ) : (
+              avatarLetter
+            )}
+          </div>
+
+          <div className="profile-avatar-actions">
+            <label className="secondary-btn avatar-upload-btn">
+              Upload Foto
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarUpload}
+                hidden
+              />
+            </label>
+
+            {avatarUrl && (
+              <button
+                type="button"
+                className="text-btn"
+                onClick={() => {
+                  setAvatarUrl("");
+                  setNotice("Foto profil dihapus.");
+                }}
+              >
+                Hapus Foto
+              </button>
+            )}
+          </div>
 
           <h2>{name}</h2>
           <p>{email || "Belum ada email"}</p>
@@ -1606,7 +1687,7 @@ function App() {
           </form>
 
           <p className="helper-text">
-            Perubahan profil tersimpan di browser ini.
+            Perubahan profil &amp; foto tersimpan di browser ini.
           </p>
         </section>
       </>
@@ -1999,7 +2080,6 @@ function App() {
           setPassword("");
           setConfirmPassword("");
           setShowNotifications(false);
-          // Saran: bersihkan notice lama agar tidak nyangkut saat login/register ulang
           setNotice("");
           setTaskNotice("");
           pausePomodoro();
@@ -2021,6 +2101,7 @@ function App() {
           darkMode={darkMode}
           setDarkMode={setDarkMode}
           avatarLetter={avatarLetter}
+          avatarUrl={avatarUrl}
         />
 
         <div className="page-content">{renderActivePage()}</div>

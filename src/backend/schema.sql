@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS agent_plans (
   goal TEXT NOT NULL,
   source TEXT NOT NULL DEFAULT 'node-api',
   plan_json TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 CREATE TABLE IF NOT EXISTS agent_proposals (
@@ -23,11 +23,12 @@ CREATE TABLE IF NOT EXISTS agent_proposals (
 CREATE TABLE IF NOT EXISTS agent_audit_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   proposal_id TEXT REFERENCES agent_proposals(id) ON DELETE SET NULL,
-  decision TEXT,
+  decision TEXT CHECK (decision IS NULL OR decision IN ('approved', 'rejected')),
   source TEXT NOT NULL DEFAULT 'node-api',
   message TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_proposals_status ON agent_proposals(status);
-CREATE INDEX IF NOT EXISTS idx_audit_created ON agent_audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_proposals_plan ON agent_proposals(plan_id);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON agent_audit_logs(id DESC);
