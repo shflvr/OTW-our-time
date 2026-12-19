@@ -1,25 +1,33 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
-/** useState yang otomatis tersimpan di localStorage (aman terhadap JSON rusak). */
-export function useLocalStorage(key, initialValue) {
+/**
+ * State yang otomatis tersimpan di localStorage.
+ * - raw: true  -> simpan sebagai string biasa (dipakai nama, email, avatar,
+ *                 supaya kompatibel dengan data lama).
+ * - Aman dari error kuota penuh / private mode (try/catch).
+ */
+export function useLocalStorage(key, initialValue, { raw = false } = {}) {
   const [value, setValue] = useState(() => {
     try {
       const saved = localStorage.getItem(key);
-      return saved !== null ? JSON.parse(saved) : initialValue;
+      if (saved === null) return initialValue;
+      return raw ? saved : JSON.parse(saved);
     } catch {
-      // Data lama (mis. nama/email) tersimpan sebagai teks biasa, bukan JSON
-      const raw = localStorage.getItem(key);
-      return typeof initialValue === "string" && raw !== null ? raw : initialValue;
+      return initialValue;
     }
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      /* storage penuh / diblokir: abaikan */
+      if (raw && value === "") {
+        localStorage.removeItem(key);
+        return;
+      }
+      localStorage.setItem(key, raw ? String(value) : JSON.stringify(value));
+    } catch (err) {
+      console.warn(`Gagal menyimpan "${key}" ke localStorage:`, err);
     }
-  }, [key, value]);
+  }, [key, value, raw]);
 
   return [value, setValue];
 }

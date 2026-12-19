@@ -1,92 +1,120 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { pomodoroModes } from "../data/constants";
 import { useLocalStorage } from "./useLocalStorage";
 
-const SESSIONS_BEFORE_LONG_BREAK = 4;
-
-const remainingSeconds = (endTime) =>
-  Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
-
-/** Semua state & aksi Pomodoro dalam satu tempat. `running` = endTime terisi. */
-export function usePomodoro() {
+export function usePomodoro({ onFocusComplete } = {}) {
   const [mode, setMode] = useState("Focus");
   const [seconds, setSeconds] = useState(pomodoroModes.Focus);
+  const [running, setRunning] = useState(false);
   const [endTime, setEndTime] = useState(null);
   const [message, setMessage] = useState("");
   const [completedSessions, setCompletedSessions] = useLocalStorage(
     "otwize-pomodoro-sessions",
     0
   );
-  const running = endTime !== null;
 
-  function switchMode(nextMode, nextMessage = "") {
-    setMode(nextMode);
-    setSeconds(pomodoroModes[nextMode]);
-    setEndTime(null);
-    setMessage(nextMessage);
-  }
-
-  // Dipanggil sekali saat hitung mundur mencapai 0
-  function handleFinish() {
-    if (mode !== "Focus") {
-      return switchMode("Focus", "Waktu istirahat selesai. Siap fokus kembali? 🍅");
-    }
-    const next = completedSessions + 1;
-    setCompletedSessions(next);
-
-    if (next % SESSIONS_BEFORE_LONG_BREAK === 0) {
-      switchMode("Long Break", "Empat sesi fokus selesai! Saatnya istirahat panjang. 🎉");
-    } else {
-      switchMode("Short Break", "Sesi fokus selesai! Saatnya istirahat sebentar. ☕");
-    }
-  }
+  const finishedRef = useRef(false);
+  const sessionsRef = useRef(completedSessions);
+  const onCompleteRef = useRef(onFocusComplete);
+  sessionsRef.current = completedSessions;
+  onCompleteRef.current = onFocusComplete;
 
   useEffect(() => {
-    if (!running) return;
-    let finished = false; // guard lokal; interval dibersihkan saat endTime jadi null
+    if (!running || !endTime) return;
 
-    const tick = () => {
-      const remaining = remainingSeconds(endTime);
-      setSeconds(remaining);
-      if (remaining === 0 && !finished) {
-        finished = true;
-        handleFinish();
+    function finish() {
+      finishedRef.current = true;
+      setRunning(false);
+      setEndTime(null);
+
+      if (mode === "Focus") {
+        onCompleteRef.current?.(Math.round(pomodoroModes.Focus / 60));
+
+        const next = sessionsRef.current + 1;
+        setCompletedSessions(next);
+
+        if (next % 4 === 0) {
+          setMode("Long Break");
+          setSeconds(pomodoroModes["Long Break"]);
+          setMessage("Empat sesi fokus selesai! Saatnya istirahat panjang. 🎉");
+        } else {
+          setMode("Short Break");
+          setSeconds(pomodoroModes["Short Break"]);
+          setMessage("Sesi fokus selesai! Saatnya istirahat sebentar. ☕");
+        }
+      } else {
+        setMode("Focus");
+        setSeconds(pomodoroModes.Focus);
+        setMessage("Waktu istirahat selesai. Siap fokus kembali? 🍅");
       }
-    };
+    }
+
+    function tick() {
+      const remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      setSeconds(remaining);
+      if (remaining <= 0 && !finishedRef.current) finish();
+    }
 
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [endTime]);
+  }, [running, endTime, mode, setCompletedSessions]);
 
-  const start = () => {
-    if (running) return;
-    const total = seconds <= 0 ? pomodoroModes[mode] : seconds;
-    setSeconds(total);
-    setMessage("");
-    setEndTime(Date.now() + total * 1000);
-  };
-
-  const pause = () => {
-    if (endTime) setSeconds(remainingSeconds(endTime));
+  function changeMode(nextMode) {
+    setRunning(false);
     setEndTime(null);
-  };
+    finishedRef.current = false;
+    setMode(nextMode);
+    setSeconds(pomodoroModes[nextMode]);
+    setMessage("");
+  }
 
-  const reset = () => switchMode(mode);
+  function start() {
+    if (running) return;
+    const remaining = seconds <= 0 ? pomodoroModes[mode] : seconds;
+    finishedRef.current = false;
+    setSeconds(remaining);
+    setEndTime(Date.now() + remaining * 1000);
+    setMessage("");
+    setRunning(true);
+  }
 
-  const startFocus = (nextMessage) => {
+  function pause() {
+    if (endTime) {
+      setSeconds(Math.max(0, Math.ceil((endTime - Date.now()) / 1000)));
+    }
+    setRunning(false);
+    setEndTime(null);
+  }
+
+  function reset() {
+    setRunning(false);
+    setEndTime(null);
+    finishedRef.current = false;
+    setSeconds(pomodoroModes[mode]);
+    setMessage("");
+  }
+
+  // Dipakai AI planner setelah user menyetujui usulan "mulai fokus"
+  function startFocus(title) {
+    finishedRef.current = false;
     setMode("Focus");
     setSeconds(pomodoroModes.Focus);
-    setMessage(nextMessage);
     setEndTime(Date.now() + pomodoroModes.Focus * 1000);
-  };
-
-  const totalSeconds = pomodoroModes[mode];
-  const progress = Math.min(100, Math.max(0, ((totalSeconds - seconds) / totalSeconds) * 100));
+    setRunning(true);
+    setMessage(`Sesi fokus dimulai untuk: ${title || "tugas teratas"}`);
+  }
 
   return {
-    mode, seconds, running, message, progress, completedSessions,
-    changeMode: switchMode, start, pause, reset, startFocus,
+    mode,
+    seconds,
+    running,
+    message,
+    completedSessions,
+    changeMode,
+    start,
+    pause,
+    reset,
+    startFocus,
   };
 }
