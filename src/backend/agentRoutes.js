@@ -3,20 +3,26 @@ import crypto from "node:crypto";
 import { db } from "./db.js";
 
 const router = express.Router();
+const TZ = process.env.TZ_NAME || "Asia/Jakarta";
 
 function getLocalDateString(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  // Format "en-CA" menghasilkan YYYY-MM-DD
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
 }
 
 function getDeadlineStatus(deadline, todayStr) {
   if (!deadline) return "No Deadline";
-  const target = new Date(`${deadline}T00:00:00`);
+  // Dua-duanya diparse sebagai UTC supaya selisih harinya bulat dan tidak
+  // terpengaruh zona waktu server.
+  const target = new Date(`${deadline}T00:00:00Z`);
   if (Number.isNaN(target.getTime())) return "No Deadline";
 
-  const now = new Date(`${todayStr}T00:00:00`);
+  const now = new Date(`${todayStr}T00:00:00Z`);
   const diffDays = Math.round((target - now) / (1000 * 60 * 60 * 24));
   if (diffDays < 0) return "Overdue";
   if (diffDays === 0) return "Due Today";
@@ -70,22 +76,26 @@ function buildPlanAndProposals({ goal, startTime, durationMinutes, tasks }) {
       ? Math.min(480, Math.round(rawDuration))
       : 60;
 
-  const plan = enriched.map((task, idx) => {
+  const plan = [];
+  for (const task of enriched) {
     const start = cursor;
     const end = start + duration;
-    cursor = end + 15;
-    return {
+    if (end > 1440) break;
+    plan.push({
       ...task,
       startTime: formatDotTime(start),
       endTime: formatDotTime(end),
-      order: idx + 1,
-    };
-  });
+      order: plan.length + 1,
+    });
+    cursor = end + 15;
+  }
+  const notScheduled = enriched.length - plan.length;
 
   const nonce = crypto.randomUUID().slice(0, 8);
   const proposals = [];
 
-  const overdue = plan.filter((t) => t.due === "Overdue");
+
+  const overdue = enriched.filter((t) => t.due === "Overdue");
   if (overdue.length > 0) {
     const preview = overdue
       .slice(0, 2)
@@ -118,9 +128,10 @@ function buildPlanAndProposals({ goal, startTime, durationMinutes, tasks }) {
   return {
     plan,
     proposals,
+    notScheduled,
     goal:
       typeof goal === "string" && goal.trim()
-        ? goal.trim()
+        ? goal.trim().slice(0, 200)
         : "Prioritaskan tugas overdue dan siapkan sesi fokus",
   };
 }
@@ -128,6 +139,33 @@ function buildPlanAndProposals({ goal, startTime, durationMinutes, tasks }) {
 router.post("/study-plan", (req, res) => {
   try {
     const { goal, start_time, duration_minutes, tasks } = req.body || {};
+
+   
+    if (!Array.isArray(tasks) || tasks.length > 100) {
+      return res
+        .status(400)
+        .json({ error: "tasks harus berupa array, maksimal 100 item." });
+    }
+    if (
+      tasks.some(
+        (t) =>
+          !t ||
+          typeof t.title !== "string" ||
+          t.title.length > 200 ||
+          (t.deadline != null &&
+            t.deadline !== "" &&
+            !/^\d{4}-\d{2}-\d{2}$/.test(String(t.deadline)))
+      )
+    ) {
+      return res.status(400).json({
+        error:
+          "Setiap tugas butuh title (maks 200 karakter) dan deadline YYYY-MM-DD.",
+      });
+    }
+    if (typeof goal === "string" && goal.length > 200) {
+      return res.status(400).json({ error: "goal maksimal 200 karakter." });
+    }
+
     const built = buildPlanAndProposals({
       goal,
       startTime: start_time,
@@ -186,6 +224,7 @@ router.post("/study-plan", (req, res) => {
       source: "node-api",
       plan: built.plan,
       proposals: built.proposals,
+      not_scheduled: built.notScheduled,
     });
   } catch (err) {
     console.error("POST /api/agent/study-plan error:", err);
@@ -196,7 +235,12 @@ router.post("/study-plan", (req, res) => {
 router.post("/actions/decide", (req, res) => {
   try {
     const { proposal_id, decision } = req.body || {};
-    if (!proposal_id || !["approved", "rejected"].includes(decision)) {
+    if (
+      typeof proposal_id !== "string" ||
+      !proposal_id ||
+      proposal_id.length > 100 ||
+      !["approved", "rejected"].includes(decision)
+    ) {
       return res.status(400).json({
         error:
           "proposal_id wajib ada dan decision harus 'approved' atau 'rejected'",
@@ -211,7 +255,14 @@ router.post("/actions/decide", (req, res) => {
       return res.status(404).json({ error: "Proposal tidak ditemukan" });
     }
 
+    
     if (existing.status !== "pending") {
+      if (existing.status !== decision) {
+        return res.status(409).json({
+          error: `Proposal sudah ${existing.status}`,
+          status: existing.status,
+        });
+      }
       return res.json({
         ok: true,
         idempotent: true,
@@ -235,10 +286,17 @@ router.post("/actions/decide", (req, res) => {
         .run(decision, decidedAt, proposal_id);
 
       if (updated.changes === 0) {
+        // Ada request lain yang menang lebih dulu (balapan)
         db.exec("ROLLBACK");
         const latest = db
           .prepare("SELECT * FROM agent_proposals WHERE id = ?")
           .get(proposal_id);
+        if (latest && latest.status !== decision) {
+          return res.status(409).json({
+            error: `Proposal sudah ${latest.status}`,
+            status: latest.status,
+          });
+        }
         return res.json({
           ok: true,
           idempotent: true,
@@ -272,7 +330,13 @@ router.post("/actions/decide", (req, res) => {
   }
 });
 
+
 router.get("/audit-logs", (req, res) => {
+  const token = process.env.ADMIN_TOKEN;
+  if (!token || req.get("x-admin-token") !== token) {
+    return res.status(404).json({ error: "Not found" });
+  }
+
   try {
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
     const logs = db
