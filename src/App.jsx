@@ -23,10 +23,12 @@ import { useLocalStorage } from "./hooks/useLocalStorage";
 import { usePomodoro } from "./hooks/usePomodoro";
 import { useStudyPlanner } from "./hooks/useStudyPlanner";
 import { useTasks } from "./hooks/useTasks";
+import { useCloudSync } from "./hooks/useCloudSync";
+import { api, API_BASE, getToken, setToken } from "./utils/api";
 
 function App() {
   // ===== NAVIGASI & TAMPILAN =====
-  const [authPage, setAuthPage] = useState("landing");
+  const [authPage, setAuthPage] = useState(API_BASE && getToken() ? "app" : "landing");
   const [activePage, setActivePage] = useState("Dashboard");
   const [darkMode, setDarkMode] = useLocalStorage("otwize-dark-mode", false);
 
@@ -120,7 +122,7 @@ function App() {
   };
 
   // ===== POMODORO & AI PLANNER =====
-  const [focusLog, addFocusMinutes] = useFocusLog();
+  const [focusLog, addFocusMinutes, setFocusLog] = useFocusLog();
   const pomodoro = usePomodoro({ onFocusComplete: addFocusMinutes });
 
   const planner = useStudyPlanner({
@@ -134,12 +136,42 @@ function App() {
   });
 
   // ===== AUTH =====
+  function clearSession() {
+    setToken(null);
+    setTasks([]);
+    setFocusLog({});
+    setName("OTWIZE User");
+    setEmail("");
+    setAvatarUrl("");
+    setAuthPage("landing");
+  }
+
+  const sync = useCloudSync({
+    active: authPage === "app",
+    data: { name, avatar: avatarUrl, tasks, focusLog },
+    apply: (remote) => {
+      setName(remote.name);
+      setEmail(remote.email);
+      setAvatarUrl(remote.avatar || "");
+      setTasks(remote.tasks);
+      setFocusLog(remote.focusLog);
+    },
+    onExpired: clearSession,
+  });
+
+  async function submitAuth(mode, password) {
+    const { token } = await api(`/auth/${mode}`, "POST", { name, email, password });
+    setToken(token);
+    enterApp();
+  }
+
   function enterApp() {
     setAuthPage("app");
     setActivePage("Dashboard");
   }
 
-  function handleLogin() {
+  function handleLogin(password) {
+    if (API_BASE) return submitAuth("login", password);
     // Nama dari email hanya dipakai kalau user belum punya nama sendiri
     if (!name.trim() || name === "OTWIZE User") {
       const username = email.split("@")[0] || "OTWIZE User";
@@ -152,10 +184,16 @@ function App() {
     enterApp();
   }
 
-  function handleLogout() {
+  async function handleLogout() {
     pomodoro.pause();
     setShowNotifications(false);
-    setAuthPage("landing");
+    if (!API_BASE) return setAuthPage("landing");
+    try {
+      await sync.flush();
+    } catch {
+      if (!window.confirm("Perubahan terakhir belum tersimpan. Tetap logout?")) return;
+    }
+    clearSession();
   }
 
   // ===== HALAMAN AKTIF =====
@@ -232,12 +270,21 @@ function App() {
         setEmail={setEmail}
         onNavigate={setAuthPage}
         onLogin={handleLogin}
-        onRegister={enterApp}
+        onRegister={(password) => (API_BASE ? submitAuth("register", password) : enterApp())}
       />
     );
   }
 
   // ===== APLIKASI UTAMA =====
+  if (sync.loading) {
+    return (
+      <div className="auth-shell">
+        <p>{sync.error || "Memuat data..."}</p>
+        <button className="secondary-btn" onClick={clearSession}>Kembali</button>
+      </div>
+    );
+  }
+
   return (
     <div className={`app-layout ${darkMode ? "dark-mode" : ""}`}>
       <Sidebar
@@ -263,6 +310,8 @@ function App() {
           avatarLetter={avatarLetter}
           avatarUrl={avatarError ? "" : avatarUrl}
         />
+
+        {sync.error && <div className="notice-message">{sync.error}</div>}
 
         <div className="page-content">{renderActivePage()}</div>
 

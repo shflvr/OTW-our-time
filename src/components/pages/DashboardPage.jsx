@@ -125,7 +125,8 @@ export default function DashboardPage({
           </div>
 
           {tasks.length ? (
-            tasks
+            [...tasks]
+              .reverse()
               .slice(0, 4)
               .map((task) => (
                 <TaskCard key={task.id} task={task} {...taskHandlers} />

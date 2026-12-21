@@ -28,7 +28,7 @@ export default function AuthPage({
     onNavigate(page);
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     if (isForgot) {
@@ -41,7 +41,7 @@ export default function AuthPage({
         setNotice("Email dan password wajib diisi.");
         return;
       }
-      onLogin();
+      await onLogin(password)?.catch((err) => setNotice(err.message));
       return;
     }
 
@@ -53,7 +53,7 @@ export default function AuthPage({
       setNotice("Konfirmasi password belum sama.");
       return;
     }
-    onRegister();
+    await onRegister(password)?.catch((err) => setNotice(err.message));
   }
 
   return (
@@ -102,7 +102,7 @@ export default function AuthPage({
               <label htmlFor="auth-name">Full name</label>
               <input
                 id="auth-name"
-                value={name}
+                value={name === "OTWIZE User" ? "" : name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Masukkan nama kamu"
                 required
@@ -177,7 +177,7 @@ export default function AuthPage({
         </div>
 
         <p className="demo-note">
-          Demo frontend · Account belum tersimpan ke database.
+          {import.meta.env.VITE_API_BASE_URL ? "Akun tersimpan di database." : "Demo frontend · Account belum tersimpan ke database."}
         </p>
       </div>
     </div>

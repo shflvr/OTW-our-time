@@ -1,34 +1,58 @@
-PRAGMA foreign_keys = ON;
+CREATE DATABASE IF NOT EXISTS otwize CHARACTER SET utf8mb4;
+USE otwize;
 
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(200) NOT NULL,
+  avatar MEDIUMTEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS tasks (
+  user_id INT NOT NULL,
+  id BIGINT NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  time_range VARCHAR(40) NOT NULL,
+  tag VARCHAR(30) NOT NULL,
+  deadline DATE NULL,
+  done TINYINT(1) NOT NULL DEFAULT 0,
+  done_at DATE NULL,
+  PRIMARY KEY (user_id, id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS focus_logs (
+  user_id INT NOT NULL,
+  log_date DATE NOT NULL,
+  minutes INT NOT NULL,
+  PRIMARY KEY (user_id, log_date),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS agent_plans (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  goal TEXT NOT NULL,
-  source TEXT NOT NULL DEFAULT 'node-api',
-  plan_json TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  goal VARCHAR(200) NOT NULL,
+  source VARCHAR(20) NOT NULL DEFAULT 'node-api',
+  plan_json LONGTEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
 CREATE TABLE IF NOT EXISTS agent_proposals (
-  id TEXT PRIMARY KEY,
-  plan_id INTEGER REFERENCES agent_plans(id) ON DELETE SET NULL,
-  tool TEXT NOT NULL,
+  id VARCHAR(100) PRIMARY KEY,
+  plan_id INT NULL,
+  tool VARCHAR(60) NOT NULL,
   label TEXT NOT NULL,
-  reason TEXT NOT NULL DEFAULT '',
-  impact TEXT NOT NULL DEFAULT '',
-  payload_json TEXT NOT NULL DEFAULT '{}',
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
-  decided_at TEXT
+  reason TEXT NOT NULL,
+  impact TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  decided_at VARCHAR(30) NULL,
+  FOREIGN KEY (plan_id) REFERENCES agent_plans(id) ON DELETE SET NULL
 );
-
 CREATE TABLE IF NOT EXISTS agent_audit_logs (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  proposal_id TEXT REFERENCES agent_proposals(id) ON DELETE SET NULL,
-  decision TEXT CHECK (decision IS NULL OR decision IN ('approved', 'rejected')),
-  source TEXT NOT NULL DEFAULT 'node-api',
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  proposal_id VARCHAR(100) NULL,
+  decision VARCHAR(10) NULL,
+  source VARCHAR(20) NOT NULL DEFAULT 'node-api',
   message TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (proposal_id) REFERENCES agent_proposals(id) ON DELETE SET NULL
 );
-
-CREATE INDEX IF NOT EXISTS idx_proposals_status ON agent_proposals(status);
-CREATE INDEX IF NOT EXISTS idx_proposals_plan ON agent_proposals(plan_id);
-CREATE INDEX IF NOT EXISTS idx_audit_created ON agent_audit_logs(id DESC);

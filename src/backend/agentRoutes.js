@@ -1,6 +1,6 @@
 import express from "express";
 import crypto from "node:crypto";
-import { db } from "./db.js";
+import { pool, transaction } from "./db.js";
 
 const router = express.Router();
 const TZ = process.env.TZ_NAME || "Asia/Jakarta";
@@ -136,7 +136,7 @@ function buildPlanAndProposals({ goal, startTime, durationMinutes, tasks }) {
   };
 }
 
-router.post("/study-plan", (req, res) => {
+router.post("/study-plan", async (req, res) => {
   try {
     const { goal, start_time, duration_minutes, tasks } = req.body || {};
 
@@ -173,51 +173,21 @@ router.post("/study-plan", (req, res) => {
       tasks,
     });
 
-    const insertPlanStmt = db.prepare(`
-      INSERT INTO agent_plans (goal, source, plan_json)
-      VALUES (?, 'node-api', ?)
-    `);
-
-    const insertProposalStmt = db.prepare(`
-      INSERT INTO agent_proposals (
-        id, plan_id, tool, label, reason, impact, payload_json, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
-    `);
-
-    const insertAuditStmt = db.prepare(`
-      INSERT INTO agent_audit_logs (proposal_id, decision, source, message)
-      VALUES (NULL, NULL, 'node-api', ?)
-    `);
-
-    let planId;
-    db.exec("BEGIN");
-    try {
-      const planInfo = insertPlanStmt.run(
-        built.goal,
-        JSON.stringify(built.plan)
-      );
-      planId = Number(planInfo.lastInsertRowid);
-
-      for (const prop of built.proposals) {
-        insertProposalStmt.run(
-          prop.id,
-          planId,
-          prop.tool,
-          prop.label,
-          prop.reason,
-          prop.impact,
-          JSON.stringify(prop.payload || {})
+    const planId = await transaction(async (db) => {
+      const [info] = await db.execute("INSERT INTO agent_plans (goal, plan_json) VALUES (?, ?)", [
+        built.goal, JSON.stringify(built.plan),
+      ]);
+      for (const p of built.proposals) {
+        await db.execute(
+          "INSERT INTO agent_proposals (id, plan_id, tool, label, reason, impact, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          [p.id, info.insertId, p.tool, p.label, p.reason, p.impact, JSON.stringify(p.payload || {})]
         );
       }
-
-      insertAuditStmt.run(
-        `Plan #${planId} dibuat: ${built.plan.length} tugas, ${built.proposals.length} proposal pending.`
-      );
-      db.exec("COMMIT");
-    } catch (txErr) {
-      db.exec("ROLLBACK");
-      throw txErr;
-    }
+      await db.execute("INSERT INTO agent_audit_logs (message) VALUES (?)", [
+        `Plan #${info.insertId} dibuat: ${built.plan.length} tugas.`,
+      ]);
+      return info.insertId;
+    });
 
     return res.status(201).json({
       plan_id: planId,
@@ -232,7 +202,7 @@ router.post("/study-plan", (req, res) => {
   }
 });
 
-router.post("/actions/decide", (req, res) => {
+router.post("/actions/decide", async (req, res) => {
   try {
     const { proposal_id, decision } = req.body || {};
     if (
@@ -247,83 +217,22 @@ router.post("/actions/decide", (req, res) => {
       });
     }
 
-    const existing = db
-      .prepare("SELECT * FROM agent_proposals WHERE id = ?")
-      .get(proposal_id);
-
-    if (!existing) {
-      return res.status(404).json({ error: "Proposal tidak ditemukan" });
-    }
-
-    
-    if (existing.status !== "pending") {
-      if (existing.status !== decision) {
-        return res.status(409).json({
-          error: `Proposal sudah ${existing.status}`,
-          status: existing.status,
-        });
-      }
-      return res.json({
-        ok: true,
-        idempotent: true,
-        proposal_id: existing.id,
-        status: existing.status,
-        decided_at: existing.decided_at,
-      });
-    }
-
     const decidedAt = new Date().toISOString();
-    const verb = decision === "approved" ? "DISETUJUI" : "DITOLAK";
-
-    db.exec("BEGIN");
-    try {
-      const updated = db
-        .prepare(`
-          UPDATE agent_proposals
-          SET status = ?, decided_at = ?
-          WHERE id = ? AND status = 'pending'
-        `)
-        .run(decision, decidedAt, proposal_id);
-
-      if (updated.changes === 0) {
-        // Ada request lain yang menang lebih dulu (balapan)
-        db.exec("ROLLBACK");
-        const latest = db
-          .prepare("SELECT * FROM agent_proposals WHERE id = ?")
-          .get(proposal_id);
-        if (latest && latest.status !== decision) {
-          return res.status(409).json({
-            error: `Proposal sudah ${latest.status}`,
-            status: latest.status,
-          });
-        }
-        return res.json({
-          ok: true,
-          idempotent: true,
-          proposal_id,
-          status: latest?.status || existing.status,
-          decided_at: latest?.decided_at || existing.decided_at,
-        });
-      }
-
-      db.prepare(`
-        INSERT INTO agent_audit_logs (proposal_id, decision, source, message)
-        VALUES (?, ?, 'node-api', ?)
-      `).run(proposal_id, decision, `${verb} [API synced]: ${existing.label}`);
-
-      db.exec("COMMIT");
-    } catch (txErr) {
-      db.exec("ROLLBACK");
-      throw txErr;
+    const [updated] = await pool.execute(
+      "UPDATE agent_proposals SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending'",
+      [decision, decidedAt, proposal_id]
+    );
+    const [[row]] = await pool.execute("SELECT * FROM agent_proposals WHERE id = ?", [proposal_id]);
+    if (!row) return res.status(404).json({ error: "Proposal tidak ditemukan" });
+    if (row.status !== decision) {
+      return res.status(409).json({ error: `Proposal sudah ${row.status}`, status: row.status });
     }
-
-    return res.json({
-      ok: true,
-      idempotent: false,
-      proposal_id,
-      status: decision,
-      decided_at: decidedAt,
-    });
+    if (updated.affectedRows) {
+      await pool.execute("INSERT INTO agent_audit_logs (proposal_id, decision, message) VALUES (?, ?, ?)", [
+        proposal_id, decision, `${decision === "approved" ? "DISETUJUI" : "DITOLAK"}: ${row.label}`,
+      ]);
+    }
+    return res.json({ ok: true, proposal_id, status: decision, decided_at: row.decided_at });
   } catch (err) {
     console.error("POST /api/agent/actions/decide error:", err);
     return res.status(500).json({ error: "Gagal memproses keputusan HITL" });
@@ -331,7 +240,7 @@ router.post("/actions/decide", (req, res) => {
 });
 
 
-router.get("/audit-logs", (req, res) => {
+router.get("/audit-logs", async (req, res) => {
   const token = process.env.ADMIN_TOKEN;
   if (!token || req.get("x-admin-token") !== token) {
     return res.status(404).json({ error: "Not found" });
@@ -339,14 +248,10 @@ router.get("/audit-logs", (req, res) => {
 
   try {
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
-    const logs = db
-      .prepare(`
-        SELECT id, proposal_id, decision, source, message, created_at
-        FROM agent_audit_logs
-        ORDER BY id DESC
-        LIMIT ?
-      `)
-      .all(limit);
+    // limit sudah dipastikan angka 1-100
+    const [logs] = await pool.query(
+      "SELECT * FROM agent_audit_logs ORDER BY id DESC LIMIT ?", [Math.trunc(limit)]
+    );
 
     return res.json({ logs });
   } catch (err) {

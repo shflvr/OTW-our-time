@@ -35,7 +35,7 @@ GitHub Pages hanya hosting statis. Backend untuk AI planner harus di-host terpis
 ```
 public/            icon PWA (any + maskable)
 src/components/    Sidebar, Topbar, EditTaskModal, WeeklyStats
-src/data/          data awal, hari libur 2026, peringatan internasional
+src/data/          data awal, hari libur 2026-2027, peringatan internasional
 src/utils/         helper tanggal, tugas, planner
 src/hooks/         useFocusLog
 src/App.jsx        state utama, auth, dan render halaman
@@ -44,5 +44,14 @@ src/App.css        styling (tema Retro Riso, dark mode)
 
 ## Catatan
 
-- Data hari libur nasional baru tersedia untuk 2026.
+- Data hari libur nasional tersedia untuk 2026 dan 2027.
 - Ikon PWA: `icon-192.png`, `icon-512.png`, dan `icon-maskable-512.png`.
+
+## Database MySQL (XAMPP + phpMyAdmin)
+
+Butuh Node.js 22 dan XAMPP.
+
+1. Jalankan **Apache** dan **MySQL** di XAMPP.
+2. Buka http://localhost/phpmyadmin, pilih **Import**, lalu pilih `src/backend/schema.sql`.
+3. Di `src/backend`: salin `.env.example` jadi `.env`, isi `TOKEN_SECRET`, lalu `npm install` dan `npm start`.
+4. Di folder utama: isi `.env` dengan `VITE_API_BASE_URL=http://localhost:3001`, lalu `npm install` dan `npm run dev`.

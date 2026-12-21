@@ -1,4 +1,4 @@
-export default function EditTaskModal({ editingTask, setEditingTask, saveEditTask, editTitle, setEditTitle, editStart, setEditStart, editEnd, setEditEnd, editTag, setEditTag, editDeadline, setEditDeadline }) {
+export default function EditTaskModal({ editingTask, setEditingTask, saveEditTask, editTitle, setEditTitle, editStart, setEditStart, editEnd, setEditEnd, editTag, setEditTag, editDeadline, setEditDeadline, editError }) {
   if (editingTask === null) return null;
   return (
           <div
@@ -25,6 +25,8 @@ export default function EditTaskModal({ editingTask, setEditingTask, saveEditTas
                   ×
                 </button>
               </div>
+
+              {editError && <div className="notice-message">{editError}</div>}
 
               <label>Nama tugas</label>
               <input

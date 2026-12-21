@@ -10,5 +10,5 @@ export function useFocusLog() {
     setFocusLog((prev) => ({ ...prev, [key]: (prev[key] || 0) + minutes }));
   };
 
-  return [focusLog, addFocusMinutes];
+  return [focusLog, addFocusMinutes, setFocusLog];
 }
