@@ -1,57 +1,88 @@
 # OTWIZE — Your Time, Optimized
 
-Aplikasi produktivitas dan perencana belajar (React + Vite, PWA). Tugas, kalender dengan hari libur Indonesia, Pomodoro, dan AI Study Planner dengan persetujuan manual (human-in-the-loop).
+Aplikasi web (PWA) perencana belajar dan produktivitas dengan **agen AI** yang bisa membaca tugas, mengecek jadwal bentrok, lalu **mengusulkan** perubahan jadwal. Tidak ada yang berubah sebelum pengguna menyetujuinya (*human-in-the-loop*). Dibuat untuk Tech League 2026 — Software Development (GDGoC IPB University).
 
-## Menjalankan
+## Fitur Utama
 
-```bash
-npm install
-npm run dev        # http://localhost:5173/OTW-our-time/
-npm run build      # build produksi ke dist/
-npm run preview    # coba hasil build
-npm run deploy     # build + publish ke GitHub Pages (branch gh-pages)
-```
+- **Agen AI (Gemini, function calling)**: alat `lihat_tugas`, `cek_bentrok`, `usulkan_tambah_tugas`, `usulkan_ubah_jadwal`, `usulkan_subtugas`; agen memecah permintaan jadi beberapa langkah (maks. 6 putaran).
+- **Gerbang persetujuan**: setiap usulan agen tampil sebagai kartu yang bisa diedit, lalu **Setujui** atau **Tolak**. Keputusan dicatat di tabel `agent_proposals` dan `agent_audit_logs`.
+- Tugas, kalender dengan hari libur Indonesia 2026–2027, Pomodoro, dan statistik mingguan.
+- Login/registrasi (password di-*hash* dengan scrypt), data tersimpan di MySQL per akun.
+- Mode gelap dan PWA yang bisa dipasang.
 
-## Konfigurasi
+## Tech Stack
 
-Salin `.env.example` jadi `.env`:
+| Bagian | Teknologi |
+|---|---|
+| Frontend | React 18, Vite 6, vite-plugin-pwa |
+| Backend | Node.js 22, Express 5, express-rate-limit, mysql2 |
+| Database | MySQL / MariaDB |
+| AI | Google Gemini API (`generateContent` dengan function calling) |
+
+## Prasyarat Sistem
+
+- Node.js 22 atau lebih baru
+- MySQL/MariaDB (mis. XAMPP + phpMyAdmin untuk lokal)
+- API key Gemini dari Google AI Studio
+
+## Variabel Lingkungan
+
+Salin `.env.example` → `.env` di dua tempat.
+
+**Root (frontend)**
 
 | Variabel | Fungsi |
 |---|---|
-| `VITE_API_BASE_URL` | Alamat backend untuk `/api/agent/*`. Kosong = mode lokal (jadwal dibuat di browser). |
+| `VITE_API_BASE_URL` | URL backend. Kosong = mode lokal tanpa login dan tanpa agen LLM. Nilainya tertanam saat `npm run build`. |
 
-`base` di `vite.config.js` (`/OTW-our-time/`) harus sama dengan nama repo GitHub. Kalau repo diganti nama, ubah konstanta `BASE` di sana.
+**`src/backend/` (backend)**
 
-## Penyimpanan data
+| Variabel | Fungsi |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Koneksi MySQL |
+| `TOKEN_SECRET` | Kunci penanda tangan token login (`openssl rand -hex 32`) |
+| `GEMINI_API_KEY` | API key Gemini |
+| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Model utama dan cadangan |
+| `ALLOWED_ORIGINS` | Domain frontend yang diizinkan (CORS), pisahkan dengan koma |
+| `ADMIN_TOKEN` | Opsional, untuk `GET /api/agent/audit-logs` |
 
-Tugas, profil, foto, pengaturan, dan log disimpan di `localStorage` browser, jadi tidak tersinkron antar perangkat. Login dan register masih simulasi (belum ada akun sungguhan).
+## Memulai
 
-## Backend (opsional)
+```bash
+# 1. Database: import src/backend/schema.sql lewat phpMyAdmin (atau: mysql < schema.sql)
 
-GitHub Pages hanya hosting statis. Backend untuk AI planner harus di-host terpisah (Render, Railway, VPS) dengan HTTPS dan CORS yang mengizinkan domain Pages. Simpan kode backend dan `otwize.db` di folder/repo terpisah. Jangan di-commit (`*.db` sudah ada di `.gitignore`).
+# 2. Backend
+cd src/backend
+cp .env.example .env      # isi TOKEN_SECRET dan GEMINI_API_KEY
+npm install
+npm start                 # http://localhost:3001
 
-## Struktur
-
+# 3. Frontend (terminal lain, di folder utama)
+cp .env.example .env
+npm install
+npm run dev               # http://localhost:5173/OTW-our-time/
 ```
-public/            icon PWA (any + maskable)
-src/components/    Sidebar, Topbar, EditTaskModal, WeeklyStats
-src/data/          data awal, hari libur 2026-2027, peringatan internasional
-src/utils/         helper tanggal, tugas, planner
-src/hooks/         useFocusLog
-src/App.jsx        state utama, auth, dan render halaman
-src/App.css        styling (tema Retro Riso, dark mode)
-```
 
-## Catatan
+Jika database sudah dibuat dari versi lama, jalankan juga `src/backend/migrasi_fitur.sql` dan `src/backend/migrasi_proposal_user.sql`.
 
-- Data hari libur nasional tersedia untuk 2026 dan 2027.
-- Ikon PWA: `icon-192.png`, `icon-512.png`, dan `icon-maskable-512.png`.
+## Contoh Penggunaan
 
-## Database MySQL (XAMPP + phpMyAdmin)
+1. Daftar akun, lalu tambahkan beberapa tugas di **My Tasks**.
+2. Buka **AI Study Planner** → kotak **Tanya agen OTWIZE**.
+3. Ketik: `Atur jadwal hari ini dan cek yang bentrok`, atau tempel chat klien.
+4. Agen menampilkan langkah yang dijalankan dan kartu usulan. Edit tanggal/jam bila perlu, lalu klik **Setujui** atau **Tolak**.
 
-Butuh Node.js 22 dan XAMPP.
+## Akun Demo
 
-1. Jalankan **Apache** dan **MySQL** di XAMPP.
-2. Buka http://localhost/phpmyadmin, pilih **Import**, lalu pilih `src/backend/schema.sql`.
-3. Di `src/backend`: salin `.env.example` jadi `.env`, isi `TOKEN_SECRET`, lalu `npm install` dan `npm start`.
-4. Di folder utama: isi `.env` dengan `VITE_API_BASE_URL=http://localhost:3001`, lalu `npm install` dan `npm run dev`.
+| Email | Password |
+|---|---|
+| `ISI_EMAIL_DEMO` | `ISI_PASSWORD_DEMO` |
+
+(Data pada akun demo hanya data fiktif.)
+
+## Lisensi dan Ucapan Terima Kasih
+
+- Lisensi: MIT (ubah sesuai pilihan tim).
+- Library utama: React (MIT), Vite (MIT), vite-plugin-pwa (MIT), Express (MIT), mysql2 (MIT), express-rate-limit (MIT), cors (MIT), dotenv (BSD-2-Clause).
+- Font: Figtree dan Fraunces (SIL OFL) lewat Google Fonts.
+- Alat bantu AI dalam pengembangan dideklarasikan pada Surat Pernyataan Orisinalitas.

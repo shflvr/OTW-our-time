@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS agent_plans (
 CREATE TABLE IF NOT EXISTS agent_proposals (
   id VARCHAR(100) PRIMARY KEY,
   plan_id INT NULL,
+  user_id INT NULL,
   tool VARCHAR(60) NOT NULL,
   label TEXT NOT NULL,
   reason TEXT NOT NULL,

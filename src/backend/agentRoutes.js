@@ -179,8 +179,8 @@ router.post("/study-plan", async (req, res) => {
       ]);
       for (const p of built.proposals) {
         await db.execute(
-          "INSERT INTO agent_proposals (id, plan_id, tool, label, reason, impact, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
-          [p.id, info.insertId, p.tool, p.label, p.reason, p.impact, JSON.stringify(p.payload || {})]
+          "INSERT INTO agent_proposals (id, plan_id, user_id, tool, label, reason, impact, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          [p.id, info.insertId, req.userId, p.tool, p.label, p.reason, p.impact, JSON.stringify(p.payload || {})]
         );
       }
       await db.execute("INSERT INTO agent_audit_logs (message) VALUES (?)", [
@@ -219,10 +219,10 @@ router.post("/actions/decide", async (req, res) => {
 
     const decidedAt = new Date().toISOString();
     const [updated] = await pool.execute(
-      "UPDATE agent_proposals SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending'",
-      [decision, decidedAt, proposal_id]
+      "UPDATE agent_proposals SET status = ?, decided_at = ? WHERE id = ? AND user_id = ? AND status = 'pending'",
+      [decision, decidedAt, proposal_id, req.userId]
     );
-    const [[row]] = await pool.execute("SELECT * FROM agent_proposals WHERE id = ?", [proposal_id]);
+    const [[row]] = await pool.execute("SELECT * FROM agent_proposals WHERE id = ? AND user_id = ?", [proposal_id, req.userId]);
     if (!row) return res.status(404).json({ error: "Proposal tidak ditemukan" });
     if (row.status !== decision) {
       return res.status(409).json({ error: `Proposal sudah ${row.status}`, status: row.status });

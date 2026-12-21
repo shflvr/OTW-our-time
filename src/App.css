@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap");
 /* =====================================================
    OTWIZE — RETRO RISO (Cream x Teal x Pink)
    Consolidated & Clean Stylesheet
@@ -767,8 +768,13 @@ textarea {
   position: fixed;
   z-index: 10;
   display: flex;
+  top: 0;
+  left: 0;
   width: 245px;
   height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   flex-direction: column;
   padding: 27px 17px 20px;
   border-right: 1px solid var(--border);
@@ -832,6 +838,7 @@ textarea {
 
 .sidebar-bottom {
   margin-top: auto;
+  padding-top: 16px;
 }
 
 .sidebar-tip {
@@ -2640,9 +2647,21 @@ textarea {
 
   .sidebar-label,
   .sidebar-tip,
-  .sidebar-bottom,
   .topbar-date {
     display: none;
+  }
+
+  .sidebar {
+    overflow-y: visible;
+  }
+
+  .sidebar-bottom {
+    margin: 0 0 0 auto;
+    padding-top: 0;
+  }
+
+  .sidebar-bottom .logout-btn {
+    width: auto;
   }
 
   .sidebar-menu {
@@ -2800,3 +2819,10 @@ textarea {
 .task-info details > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
 .task-info details form { margin-top: 6px; }
 .task-info details input[name="text"] { width: 100%; }
+
+/* ===== Font judul ===== */
+h1, h2, h3, .progress-percentage, .pomodoro-time strong {
+  font-family: "Fraunces", Georgia, serif !important;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
