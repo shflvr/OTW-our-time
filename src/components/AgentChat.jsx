@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PlannerStats, TodaySchedule } from "./PlannerOverview";
 import { api } from "../utils/api";
 import { formatTimeRange } from "../utils/timeUtils";
 
@@ -56,6 +57,8 @@ export default function AgentChat({ tasks, setTasks }) {
   }
 
   return (
+    <>
+    <PlannerStats tasks={tasks} onAsk={setMessage} />
     <section className="panel agent-box">
       <h3>Tanya Wizzy</h3>
       <p className="agent-hint">Ceritakan agendamu. Tidak ada yang berubah sebelum kamu setujui.</p>
@@ -64,12 +67,6 @@ export default function AgentChat({ tasks, setTasks }) {
           placeholder="Tulis agendamu, atau tempel chat dari klien di sini" />
         <button className="primary-btn" disabled={loading}>{loading ? "Berpikir..." : "Jalankan"}</button>
       </form>
-      <div className="agent-chips">
-        {["Atur jadwal hari ini", "Pecah tugas terdekat jadi subtugas", "Cek jadwal yang bentrok"].map((text) => (
-          <button type="button" key={text} onClick={() => setMessage(text)}>{text}</button>
-        ))}
-        <button type="button" onClick={() => setMessage("Jadikan chat klien ini tugas:\n")}>Tempel chat klien</button>
-      </div>
       {error && <div className="notice-message">{error}</div>}
       {result && (
         <>
@@ -110,5 +107,7 @@ export default function AgentChat({ tasks, setTasks }) {
         </>
       )}
     </section>
+    <TodaySchedule tasks={tasks} />
+    </>
   );
 }

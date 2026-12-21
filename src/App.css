@@ -2870,7 +2870,8 @@ h1, h2, h3, .progress-percentage, .pomodoro-time strong {
 
 /* ===== Glass: kartu "Halo" & kotak Tips ===== */
 
-.welcome-card {
+.welcome-card,
+.ai-planner-hero {
   border: 1px solid rgba(255, 255, 255, 0.85);
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12) 70%),
@@ -2882,11 +2883,16 @@ h1, h2, h3, .progress-percentage, .pomodoro-time strong {
 }
 
 .welcome-card .eyebrow { color: var(--teal-dark); }
-.welcome-card h1 { color: #12324a; }
-.welcome-card p { color: #3f566a; }
+.welcome-card h1,
+.ai-planner-hero h2 { color: #12324a; }
+.welcome-card p,
+.ai-planner-hero p { color: #3f566a; }
+.ai-planner-sparkle { color: #ee8f78; }
+.ai-planner-hero .helper-text { color: #8a5300; }
 .welcome-card .primary-btn { background: var(--teal); color: #ffffff; }
 
-.welcome-art {
+.welcome-art,
+.ai-planner-art {
   border: 1px solid rgba(255, 255, 255, 0.9);
   background: rgba(255, 255, 255, 0.45);
   color: #ee8f78;
@@ -2895,7 +2901,8 @@ h1, h2, h3, .progress-percentage, .pomodoro-time strong {
   backdrop-filter: blur(8px);
 }
 
-.dark-mode .welcome-card {
+.dark-mode .welcome-card,
+.dark-mode .ai-planner-hero {
   border-color: rgba(255, 255, 255, 0.14);
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 55%),
@@ -2904,10 +2911,15 @@ h1, h2, h3, .progress-percentage, .pomodoro-time strong {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 34px rgba(0, 0, 0, 0.3);
 }
 .dark-mode .welcome-card .eyebrow { color: #cfe6f8; }
-.dark-mode .welcome-card h1 { color: #fbfdff; }
-.dark-mode .welcome-card p { color: #e3f0fa; }
+.dark-mode .welcome-card h1,
+.dark-mode .ai-planner-hero h2 { color: #fbfdff; }
+.dark-mode .welcome-card p,
+.dark-mode .ai-planner-hero p { color: #e3f0fa; }
+.dark-mode .ai-planner-sparkle { color: var(--yellow); }
+.dark-mode .ai-planner-hero .helper-text { color: #f9e0b0; }
 .dark-mode .welcome-card .primary-btn { background: var(--teal); color: #0d2236; }
-.dark-mode .welcome-art {
+.dark-mode .welcome-art,
+.dark-mode .ai-planner-art {
   border-color: rgba(255, 255, 255, 0.22);
   background: rgba(255, 255, 255, 0.10);
   color: #fbe5b5;
@@ -2930,3 +2942,14 @@ h1, h2, h3, .progress-percentage, .pomodoro-time strong {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .dark-mode .sidebar-tip p { color: var(--muted); }
+
+/* ===== AI Study Planner: ringkasan & jadwal hari ini ===== */
+.planner-stats { margin-bottom: 24px; }
+.planner-stats button { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.today-schedule { margin-bottom: 24px; }
+.today-schedule h3 { margin-bottom: 8px; }
+.today-item { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--border); }
+.today-item strong { flex: 1; min-width: 160px; }
+.today-time { min-width: 120px; color: var(--teal); font-variant-numeric: tabular-nums; }
+.today-item small { color: var(--muted); }
+.today-item.is-done strong { text-decoration: line-through; opacity: .6; }

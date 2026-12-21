@@ -7,6 +7,9 @@ export const pool = mysql.createPool({
   password: process.env.DB_PASSWORD || "",
   database: process.env.DB_NAME || "otwize",
   dateStrings: true,
+  charset: "utf8mb4",
+  // Isi DB_SSL=true kalau penyedia database mewajibkan koneksi SSL
+  ssl: process.env.DB_SSL === "true" ? { minVersion: "TLSv1.2" } : undefined,
 });
 
 export async function transaction(work) {
