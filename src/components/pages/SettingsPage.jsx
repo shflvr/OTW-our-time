@@ -7,9 +7,8 @@ export default function SettingsPage({ darkMode, setDarkMode }) {
   return (
     <>
       <div className="page-intro">
-        <span className="eyebrow">MAKE IT YOURS</span>
         <h1>Settings</h1>
-        <p>Atur tampilan OTWIZE sesuai keinginanmu.</p>
+        <p>Tema, pengingat, dan versi aplikasi.</p>
       </div>
 
       <section className="panel settings-panel">

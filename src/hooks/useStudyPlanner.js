@@ -1,3 +1,4 @@
+import { getToken } from "../utils/api";
 import { useState } from "react";
 import { buildSmartPlan } from "../utils/plannerUtils";
 import { useLocalStorage } from "./useLocalStorage";
@@ -49,7 +50,7 @@ export function useStudyPlanner({ tasks, setTasks, todayString, onStartFocus }) 
     try {
       const res = await fetch(`${API_BASE}/api/agent/study-plan`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
         signal: controller.signal,
         body: JSON.stringify({
           goal,
@@ -145,7 +146,7 @@ export function useStudyPlanner({ tasks, setTasks, todayString, onStartFocus }) 
       try {
         const res = await fetch(`${API_BASE}/api/agent/actions/decide`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
           signal: controller.signal,
           body: JSON.stringify({ proposal_id: proposal.id, decision }),
         });

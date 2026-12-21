@@ -58,8 +58,8 @@ export default function Sidebar({ activePage, setActivePage, onLogout }) {
         <div className="sidebar-bottom">
           <div className="sidebar-tip">
             <span>✦</span>
-            <strong>Little steps matter.</strong>
-            <p>Keep showing up for yourself.</p>
+            <strong>Tips</strong>
+            <p>Kerjakan deadline terdekat dulu.</p>
           </div>
 
           <button

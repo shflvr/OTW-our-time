@@ -52,7 +52,6 @@ export default function ProfilePage({
   return (
     <>
       <div className="page-intro">
-        <span className="eyebrow">THIS IS YOU</span>
         <h1>My Profile</h1>
         <p>Kelola informasi profilmu di sini.</p>
       </div>

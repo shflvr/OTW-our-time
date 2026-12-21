@@ -16,17 +16,15 @@ export default function DashboardPage({
     <>
       <section className="welcome-card">
         <div>
-          <span className="eyebrow">YOUR PRODUCTIVITY SPACE ✨</span>
 
           <h1>
-            Hey, {name}! <br />
-            Ready to make today count?
+            Halo, {name}
           </h1>
 
-          <p>Atur waktumu, selesaikan tugasmu, dan capai targetmu.</p>
+          <p>Ini ringkasan tugasmu hari ini.</p>
 
           <button className="primary-btn" onClick={() => onNavigate("My Tasks")}>
-            Explore My Tasks <span>→</span>
+            Lihat tugas
           </button>
         </div>
 
@@ -35,8 +33,7 @@ export default function DashboardPage({
 
       <div className="section-heading">
         <div>
-          <span className="eyebrow">YOUR OVERVIEW</span>
-          <h2>Productivity overview</h2>
+          <h2>Ringkasan</h2>
         </div>
 
         <span className="date-label">
@@ -74,9 +71,8 @@ export default function DashboardPage({
       <section className="panel productivity-panel">
         <div className="progress-heading">
           <div>
-            <span className="eyebrow">KEEP IT UP ✨</span>
-            <h3>Your productivity progress</h3>
-            <p>Setiap tugas selesai adalah satu langkah maju.</p>
+            <h3>Progres tugas</h3>
+            <p>Persentase tugas yang sudah selesai.</p>
           </div>
 
           <div className="progress-percentage">{percentage}%</div>
@@ -104,8 +100,8 @@ export default function DashboardPage({
           {tasks.length === 0
             ? "Tambahkan tugas pertamamu untuk mulai menghitung progres!"
             : percentage === 100
-            ? "🎉 Semua tugas selesai! Kerja bagus!"
-            : `Kamu sudah menyelesaikan ${percentage}% dari semua tugas. Semangat lanjut!`}
+            ? "Semua tugas sudah selesai."
+            : `Kamu sudah menyelesaikan ${percentage}% dari semua tugas. `}
         </p>
       </section>
 
@@ -115,7 +111,6 @@ export default function DashboardPage({
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <span className="eyebrow">KEEP IT MOVING</span>
               <h3>Recent tasks</h3>
             </div>
 
@@ -140,15 +135,14 @@ export default function DashboardPage({
 
         <section className="ai-promo">
           <span className="ai-sparkle">✦</span>
-          <span className="eyebrow">YOUR STUDY COMPANION</span>
-          <h2>Meet your AI study buddy.</h2>
-          <p>Bantu susun rencana belajar dan atur prioritas kegiatanmu.</p>
+          <h2>Susun jadwal dengan AI</h2>
+          <p>Minta usulan jadwal, lalu setujui yang cocok.</p>
 
           <button
             className="dark-btn"
             onClick={() => onNavigate("AI Study Planner")}
           >
-            Discover AI <span>→</span>
+            Buka
           </button>
         </section>
       </div>

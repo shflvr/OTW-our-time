@@ -3,6 +3,7 @@ import "./App.css";
 
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
+import AgentChat from "./components/AgentChat";
 import EditTaskModal from "./components/EditTaskModal";
 import LandingPage from "./components/auth/LandingPage";
 import AuthPage from "./components/auth/AuthPage";
@@ -258,6 +259,7 @@ function App() {
             planner={planner}
             totalTasks={tasks.length}
             pendingTasks={stats.pending}
+            agent={API_BASE && <AgentChat tasks={tasks} setTasks={setTasks} />}
           />
         );
       case "Profile":
@@ -379,7 +381,7 @@ function App() {
           </div>
         )}
 
-        <footer className="app-footer">Made with ✦ by OTWIZE Team</footer>
+        <footer className="app-footer">Tim OTWIZE</footer>
       </main>
     </div>
   );

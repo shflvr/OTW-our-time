@@ -1,4 +1,4 @@
-export default function StudyPlannerPage({ planner, totalTasks, pendingTasks }) {
+export default function StudyPlannerPage({ planner, totalTasks, pendingTasks, agent }) {
   const {
     studyPlan,
     generated,
@@ -23,22 +23,22 @@ export default function StudyPlannerPage({ planner, totalTasks, pendingTasks }) 
   return (
     <>
       <div className="page-intro">
-        <span className="eyebrow">SMARTER STUDY, BETTER RESULTS ✨</span>
         <h1>AI Study Planner</h1>
         <p>
-          Bikin jadwal belajar otomatis dari daftar tugasmu. Kamu tinggal cek dulu sebelum dijalankan.
+          Minta bantuan AI untuk menyusun jadwal. Cek dulu sebelum disetujui.
         </p>
       </div>
 
+      {agent}
+
+      <details className="auto-plan" open={!agent}>
+        <summary>Jadwal otomatis tanpa AI</summary>
       <section className="ai-planner-hero">
         <div>
           <span className="ai-planner-sparkle">✦</span>
-          <span className="eyebrow">
-            {source === "node-api" ? "TERHUBUNG" : "MODE LOKAL"}
-          </span>
-          <h2>Let&apos;s organize your study time!</h2>
+          <h2>Jadwal dari deadline</h2>
           <p>
-            OTWIZE bakal nyusun urutan belajar dari deadline mu, dan nanya dulu sebelum ngubah tugas atau jalanin timer.
+            Tugas diurutkan menurut deadline. Perubahan menunggu persetujuanmu.
           </p>
           {statusNote && <p className="helper-text">{statusNote}</p>}
         </div>
@@ -49,7 +49,6 @@ export default function StudyPlannerPage({ planner, totalTasks, pendingTasks }) 
       <section className="panel ai-planner-settings">
         <div className="panel-heading">
           <div>
-            <span className="eyebrow">PERSONALIZE YOUR PLAN</span>
             <h3>Study preferences</h3>
           </div>
         </div>
@@ -105,7 +104,6 @@ export default function StudyPlannerPage({ planner, totalTasks, pendingTasks }) 
         <section className="panel ai-plan-result">
           <div className="panel-heading">
             <div>
-              <span className="eyebrow">PERLU KONFIRMASI</span>
               <h3>Pending Approvals ({pendingActions.length})</h3>
             </div>
             <span className="ai-plan-badge">MENUNGGU PERSETUJUAN</span>
@@ -180,7 +178,6 @@ export default function StudyPlannerPage({ planner, totalTasks, pendingTasks }) 
       <section className="panel ai-plan-result">
         <div className="panel-heading">
           <div>
-            <span className="eyebrow">YOUR PERSONALIZED PLAN</span>
             <h3>Recommended Study Schedule</h3>
           </div>
 
@@ -196,14 +193,14 @@ export default function StudyPlannerPage({ planner, totalTasks, pendingTasks }) 
           </div>
         ) : studyPlan.length === 0 ? (
           <div className="ai-plan-empty">
-            <span>🎉</span>
+            <span></span>
             <h3>All tasks completed!</h3>
             <p>Nggak ada tugas yang perlu dijadwalin. Keren!</p>
           </div>
         ) : (
           <>
             <div className="ai-plan-summary">
-              <span>✨ Your plan is ready!</span>
+              <span> Your plan is ready!</span>
               <p>
                 Ada {studyPlan.length} tugas yang disusun untukmu.
                 {stale &&
@@ -250,7 +247,6 @@ export default function StudyPlannerPage({ planner, totalTasks, pendingTasks }) 
         <section className="panel ai-plan-result">
           <div className="panel-heading">
             <div>
-              <span className="eyebrow">RIWAYAT AKTIVITAS</span>
               <h3>Activity Log</h3>
             </div>
           </div>
@@ -262,6 +258,7 @@ export default function StudyPlannerPage({ planner, totalTasks, pendingTasks }) 
           ))}
         </section>
       )}
+      </details>
     </>
   );
 }

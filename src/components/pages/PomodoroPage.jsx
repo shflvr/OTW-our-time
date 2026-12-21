@@ -31,16 +31,14 @@ export default function PomodoroPage({ pomodoro }) {
   return (
     <>
       <div className="page-intro">
-        <span className="eyebrow">FOCUS ON WHAT MATTERS</span>
         <h1>Pomodoro Timer 🍅</h1>
         <p>
-          Kerjain satu hal dulu, satu-satu aja. Istirahat juga bagian dari produktif, kok.
+          Fokus 25 menit, lalu istirahat sebentar.
         </p>
       </div>
 
       <section className="pomodoro-panel">
         <div className="pomodoro-label">
-          <span className="eyebrow">YOUR FOCUS SESSION</span>
           <span className="pomodoro-status">
             {running ? "● TIMER RUNNING" : "● READY WHEN YOU ARE"}
           </span>
@@ -101,7 +99,7 @@ export default function PomodoroPage({ pomodoro }) {
           </button>
         </div>
 
-        {message && <div className="pomodoro-message">✨ {message}</div>}
+        {message && <div className="pomodoro-message"> {message}</div>}
       </section>
 
       <div className="pomodoro-info-grid">
@@ -131,7 +129,6 @@ export default function PomodoroPage({ pomodoro }) {
       </div>
 
       <section className="panel pomodoro-session-panel">
-        <span className="eyebrow">YOUR ACHIEVEMENT</span>
         <h3>Focus sessions completed</h3>
 
         <div className="session-count">
@@ -140,7 +137,7 @@ export default function PomodoroPage({ pomodoro }) {
           <small>sessions</small>
         </div>
 
-        <p>Setiap sesi fokus yang selesai adalah progres. Terus semangat!</p>
+        <p>Jumlah sesi fokus yang sudah selesai.</p>
 
         <p className="pomodoro-cycle-note">
           Setelah 4 sesi fokus, kamu akan mendapatkan long break.

@@ -12,7 +12,6 @@ export default function EditTaskModal({ editingTask, setEditingTask, saveEditTas
             <form className="edit-modal" onSubmit={saveEditTask}>
               <div className="edit-modal-heading">
                 <div>
-                  <span className="eyebrow">UPDATE YOUR PLAN</span>
                   <h2>Edit Task ✏️</h2>
                   <p>Ubah detail tugasmu di sini.</p>
                 </div>

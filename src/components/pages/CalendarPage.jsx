@@ -39,7 +39,6 @@ export default function CalendarPage({ tasks, todayString, taskHandlers }) {
   return (
     <>
       <div className="page-intro">
-        <span className="eyebrow">MAKE EVERY DAY COUNT</span>
         <h1>Calendar</h1>
         <p>Lihat deadline, hari libur, dan peringatan penting berdasarkan tanggal.</p>
       </div>
@@ -134,7 +133,6 @@ export default function CalendarPage({ tasks, todayString, taskHandlers }) {
         </div>
 
         <div className="selected-date-tasks">
-          <span className="eyebrow">YOUR SCHEDULE</span>
 
           <h3>
             {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("id-ID", {

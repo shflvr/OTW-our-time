@@ -44,9 +44,8 @@ export default function TasksPage({ tasks, onAdd, taskHandlers }) {
   return (
     <>
       <div className="page-intro">
-        <span className="eyebrow">PLAN IT. DO IT. DONE.</span>
         <h1>My Tasks</h1>
-        <p>Semua rencana dan tugasmu ada di satu tempat.</p>
+        <p>Tambah, cari, dan selesaikan tugasmu.</p>
       </div>
 
       <section className="panel add-task-panel">
@@ -118,7 +117,6 @@ export default function TasksPage({ tasks, onAdd, taskHandlers }) {
       <section className="panel">
         <div className="panel-heading task-list-heading">
           <div>
-            <span className="eyebrow">YOUR TO-DO LIST</span>
             <h3>Task list ({filteredTasks.length})</h3>
           </div>
         </div>

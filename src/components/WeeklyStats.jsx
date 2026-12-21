@@ -12,7 +12,6 @@ export default function WeeklyStats({ tasks, focusLog }) {
     <section className="panel weekly-stats">
       <div className="panel-heading">
         <div>
-          <span className="eyebrow">7 HARI TERAKHIR</span>
           <h3>Statistik fokus</h3>
         </div>
         <span className="streak-badge">

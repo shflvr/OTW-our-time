@@ -3,7 +3,8 @@ import express from "express";
 import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import agentRoutes from "./agentRoutes.js";
-import userRoutes from "./userRoutes.js";
+import userRoutes, { auth } from "./userRoutes.js";
+import aiAgent from "./aiAgent.js";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -44,7 +45,8 @@ app.use(
   })
 );
 
-app.use("/api/agent", agentRoutes);
+app.use("/api/agent", auth, agentRoutes);
+app.use("/api/agent", aiAgent);
 app.use("/api", userRoutes);
 
 app.use((_req, res) => res.status(404).json({ error: "Endpoint tidak ditemukan." }));

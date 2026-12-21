@@ -25,7 +25,6 @@ export default function Topbar({
   return (
     <header className="topbar">
       <div>
-        <span className="topbar-small">YOUR PRODUCTIVITY SPACE</span>
         <h2>{activePage}</h2>
       </div>
 
@@ -88,7 +87,7 @@ export default function Topbar({
                 })
               ) : (
                 <div className="notification-empty">
-                  <span>✨</span>
+                  <span></span>
                   <p>All clear! Tidak ada deadline terdekat.</p>
                 </div>
               )}

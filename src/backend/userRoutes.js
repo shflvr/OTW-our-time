@@ -14,7 +14,7 @@ const makeToken = (id) => {
   return `${data}.${sign(data)}`;
 };
 
-function auth(req, res, next) {
+export function auth(req, res, next) {
   const [id, exp, sig] = (req.get("authorization") || "").replace("Bearer ", "").split(".");
   const good = Buffer.from(sign(`${id}.${exp}`));
   const given = Buffer.from(sig || "");

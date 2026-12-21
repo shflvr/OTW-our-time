@@ -10,37 +10,35 @@ export default function LandingPage({ darkMode, onNavigate }) {
         <div className="landing-nav-links">
           <button onClick={() => onNavigate("login")}>Login</button>
           <button className="nav-cta" onClick={() => onNavigate("register")}>
-            Get Started ↗
+            Daftar
           </button>
         </div>
       </nav>
 
       <main className="landing-hero">
         <div className="hero-copy">
-          <span className="hero-pill">✦ YOUR PRODUCTIVITY COMPANION</span>
 
           <h1>
-            Make time for <span>what matters.</span>
+            Atur tugas dan <span>jadwalmu.</span>
           </h1>
 
           <p>
-            Satu tempat untuk mengatur tugas, jadwal, dan semua hal yang ingin
-            kamu capai. Biar harimu lebih terarah.
+            Catat tugas, lihat deadline di kalender, dan susun jadwal belajar di satu tempat.
           </p>
 
           <div className="hero-actions">
             <button className="primary-btn" onClick={() => onNavigate("register")}>
-              Get Started <span>→</span>
+              Daftar
             </button>
 
             <button className="secondary-btn" onClick={() => onNavigate("login")}>
-              I already have an account
+              Saya sudah punya akun
             </button>
           </div>
 
           <div className="hero-note">
             <span>✓</span>
-            Plan smarter. Stay focused. Get things done.
+            Perubahan dari AI selalu menunggu persetujuanmu.
           </div>
         </div>
 
@@ -48,8 +46,8 @@ export default function LandingPage({ darkMode, onNavigate }) {
           <div className="floating-note note-one">
             <span>✦</span>
             <div>
-              <strong>Stay productive!</strong>
-              <small>One task at a time.</small>
+              <strong>Satu per satu</strong>
+              <small>Mulai dari yang paling dekat.</small>
             </div>
           </div>
 
@@ -110,8 +108,8 @@ export default function LandingPage({ darkMode, onNavigate }) {
           <div className="floating-note note-two">
             <span>✧</span>
             <div>
-              <strong>Your time, optimized.</strong>
-              <small>Small steps, big progress.</small>
+              <strong>Jadwal rapi</strong>
+              <small>Tanpa bentrok.</small>
             </div>
           </div>
 
@@ -123,15 +121,15 @@ export default function LandingPage({ darkMode, onNavigate }) {
       <section className="landing-features">
         <div>
           <span>01 / ORGANIZE</span>
-          <h3>All your tasks, in one place.</h3>
+          <h3>Semua tugas di satu daftar.</h3>
         </div>
         <div>
           <span>02 / PLAN</span>
-          <h3>See your schedule clearly.</h3>
+          <h3>Jadwal terlihat di kalender.</h3>
         </div>
         <div>
           <span>03 / ACHIEVE</span>
-          <h3>Make progress every day.</h3>
+          <h3>Fokus dengan timer Pomodoro.</h3>
         </div>
       </section>
 

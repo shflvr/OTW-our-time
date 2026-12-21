@@ -73,23 +73,20 @@ export default function AuthPage({
             {isLogin ? "✦" : isRegister ? "✧" : "↗"}
           </span>
 
-          <span className="eyebrow">
-            {isLogin ? "WELCOME BACK" : isRegister ? "JOIN THE JOURNEY" : "NO WORRIES"}
-          </span>
 
           <h1>
             {isLogin
-              ? "Welcome back!"
+              ? "Masuk"
               : isRegister
-              ? "Create your account."
-              : "Forgot password?"}
+              ? "Buat akun"
+              : "Lupa password"}
           </h1>
 
           <p>
             {isLogin
-              ? "Login dulu untuk lanjut mengatur harimu."
+              ? "Masuk untuk melihat tugasmu."
               : isRegister
-              ? "Mulai perjalanan produktifmu bersama OTWIZE."
+              ? "Isi data berikut untuk mendaftar."
               : "Masukkan email kamu untuk proses pemulihan password."}
           </p>
         </div>
@@ -158,9 +155,9 @@ export default function AuthPage({
 
           <button className="primary-btn auth-submit" type="submit">
             {isLogin
-              ? "Login to OTWIZE →"
+              ? "Masuk"
               : isRegister
-              ? "Create Account →"
+              ? "Daftar"
               : "Continue →"}
           </button>
         </form>
