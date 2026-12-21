@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Avatar from "./Avatar";
 
 export default function Topbar({
   activePage,
@@ -15,6 +16,7 @@ export default function Topbar({
   setDarkMode,
   avatarLetter,
   avatarUrl,
+  avatarStyle,
 }) {
   const [avatarError, setAvatarError] = useState(false);
 
@@ -105,20 +107,18 @@ export default function Topbar({
 
         <button
           type="button"
-          className="topbar-avatar"
+          className="topbar-avatar topbar-avatar-custom"
           onClick={() => setActivePage("Profile")}
           aria-label="Open profile"
         >
-          {avatarUrl && !avatarError ? (
-            <img
-              src={avatarUrl}
-              alt="Profile avatar"
-              className="topbar-avatar-img"
-              onError={() => setAvatarError(true)}
-            />
-          ) : (
-            avatarLetter
-          )}
+          <Avatar
+            url={avatarUrl && !avatarError ? avatarUrl : ""}
+            onImageError={() => setAvatarError(true)}
+            letter={avatarLetter}
+            style={avatarStyle}
+            size={38}
+            alt="Profile avatar"
+          />
         </button>
       </div>
     </header>

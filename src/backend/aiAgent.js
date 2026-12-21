@@ -76,6 +76,22 @@ async function askModel(model, contents) {
   return (await res.json()).candidates?.[0]?.content;
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Gemini kadang 500/503 sesaat saat ramai: coba ulang dengan jeda 1 dtk, lalu 2 dtk.
+// 429 (kuota) tidak diulang di model yang sama; langsung ke model cadangan.
+async function askWithRetry(model, contents, tries = 3) {
+  for (let i = 0; ; i++) {
+    try {
+      return await askModel(model, contents);
+    } catch (err) {
+      if (![500, 503].includes(err.status) || i >= tries - 1) throw err;
+      console.warn(`${model} ${err.status}, ulang ${i + 1}/${tries - 1}`);
+      await sleep(1000 * 2 ** i + Math.random() * 300);
+    }
+  }
+}
+
 async function runAgent(model, message, tasks) {
   const work = tasks.map(({ id, title, time, tag, deadline, done }) => ({ id, title, time, tag, deadline, done }));
   const contents = [{ role: "user", parts: [{ text: message }] }];
@@ -83,7 +99,7 @@ async function runAgent(model, message, tasks) {
   let reply = "Batas langkah agen tercapai.";
 
   for (let i = 0; i < 6; i++) {
-    const content = await askModel(model, contents);
+    const content = await askWithRetry(model, contents);
     if (!content?.parts) throw new Error("Respons model kosong");
     contents.push(content); // dikirim utuh agar thoughtSignature tidak hilang
     const calls = content.parts.filter((p) => p.functionCall).map((p) => p.functionCall);

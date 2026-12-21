@@ -57,7 +57,7 @@ export default function AgentChat({ tasks, setTasks }) {
 
   return (
     <section className="panel agent-box">
-      <h3>Tanya agen OTWIZE</h3>
+      <h3>Tanya Wizzy</h3>
       <p className="agent-hint">Ceritakan agendamu. Tidak ada yang berubah sebelum kamu setujui.</p>
       <form className="agent-form" onSubmit={run}>
         <textarea rows="3" value={message} maxLength="3000" required onChange={(e) => setMessage(e.target.value)}

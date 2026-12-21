@@ -1,5 +1,6 @@
 import TaskCard from "../TaskCard";
 import WeeklyStats from "../WeeklyStats";
+import WizzyFloat from "../WizzyFloat";
 
 export default function DashboardPage({
   name,
@@ -91,11 +92,6 @@ export default function DashboardPage({
           />
         </div>
 
-        <div className="progress-footer">
-          <span>✓ {completed} tugas selesai</span>
-          <span>{pending} tugas tersisa</span>
-        </div>
-
         <p className="progress-message">
           {tasks.length === 0
             ? "Tambahkan tugas pertamamu untuk mulai menghitung progres!"
@@ -105,47 +101,34 @@ export default function DashboardPage({
         </p>
       </section>
 
-      <WeeklyStats tasks={tasks} focusLog={focusLog} />
+      <WeeklyStats tasks={tasks} focusLog={focusLog} onNavigate={onNavigate} />
 
-      <div className="content-grid">
-        <section className="panel">
-          <div className="panel-heading">
-            <div>
-              <h3>Recent tasks</h3>
-            </div>
-
-            <button className="text-btn" onClick={() => onNavigate("My Tasks")}>
-              See all →
-            </button>
+      <section className="panel recent-tasks-panel">
+        <div className="panel-heading">
+          <div>
+            <h3>Recent tasks</h3>
           </div>
 
-          {tasks.length ? (
-            [...tasks]
-              .reverse()
-              .slice(0, 4)
-              .map((task) => (
-                <TaskCard key={task.id} task={task} {...taskHandlers} />
-              ))
-          ) : (
-            <p className="empty-text">
-              Belum ada tugas. Yuk, tambahkan tugas pertamamu!
-            </p>
-          )}
-        </section>
-
-        <section className="ai-promo">
-          <span className="ai-sparkle">✦</span>
-          <h2>Susun jadwal dengan AI</h2>
-          <p>Minta usulan jadwal, lalu setujui yang cocok.</p>
-
-          <button
-            className="dark-btn"
-            onClick={() => onNavigate("AI Study Planner")}
-          >
-            Buka
+          <button className="text-btn" onClick={() => onNavigate("My Tasks")}>
+            See all →
           </button>
-        </section>
-      </div>
+        </div>
+
+        {tasks.length ? (
+          [...tasks]
+            .reverse()
+            .slice(0, 4)
+            .map((task) => (
+              <TaskCard key={task.id} task={task} {...taskHandlers} />
+            ))
+        ) : (
+          <p className="empty-text">
+            Belum ada tugas. Yuk, tambahkan tugas pertamamu!
+          </p>
+        )}
+      </section>
+
+      <WizzyFloat onOpen={() => onNavigate("AI Study Planner")} />
     </>
   );
 }

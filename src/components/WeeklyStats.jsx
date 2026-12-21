@@ -1,11 +1,9 @@
-import { getLastDays, getDailyStats, getStreak } from "../utils/statsUtils";
+import { getLastDays, getDailyStats } from "../utils/statsUtils";
 import "./WeeklyStats.css";
 
-export default function WeeklyStats({ tasks, focusLog }) {
+export default function WeeklyStats({ tasks, focusLog, onNavigate }) {
   const days = getDailyStats(tasks, focusLog, getLastDays(7));
-  const streak = getStreak(tasks, focusLog);
   const totalFocus = days.reduce((sum, d) => sum + d.focusMinutes, 0);
-  const totalDone = days.reduce((sum, d) => sum + d.tasksDone, 0);
   const maxFocus = Math.max(30, ...days.map((d) => d.focusMinutes));
 
   return (
@@ -14,19 +12,15 @@ export default function WeeklyStats({ tasks, focusLog }) {
         <div>
           <h3>Statistik fokus</h3>
         </div>
-        <span className="streak-badge">
-          {streak > 0 ? `🔥 ${streak} hari beruntun` : "Mulai streak hari ini!"}
-        </span>
+        <button type="button" className="text-btn" onClick={() => onNavigate("My Tasks")}>
+          Lihat pencapaian →
+        </button>
       </div>
 
       <div className="weekly-summary">
         <div>
           <strong>{totalFocus}</strong>
           <small>menit fokus</small>
-        </div>
-        <div>
-          <strong>{totalDone}</strong>
-          <small>tugas kelar</small>
         </div>
       </div>
 

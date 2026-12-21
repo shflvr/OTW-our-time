@@ -21,9 +21,11 @@ import { formatTimeRange, isInvalidRange, parseTimeRange } from "./utils/timeUti
 
 import { useFocusLog } from "./hooks/useFocusLog";
 import { useLocalStorage } from "./hooks/useLocalStorage";
+import { DEFAULT_AVATAR_STYLE } from "./components/Avatar";
 import { usePomodoro } from "./hooks/usePomodoro";
 import { useStudyPlanner } from "./hooks/useStudyPlanner";
 import { useTasks } from "./hooks/useTasks";
+import { useBadges } from "./hooks/useBadges";
 import { useCloudSync } from "./hooks/useCloudSync";
 import { api, API_BASE, getToken, setToken } from "./utils/api";
 
@@ -38,6 +40,7 @@ function App() {
   const [email, setEmail] = useLocalStorage("otwize-email", "", { raw: true });
   const [avatarUrl, setAvatarUrl] = useLocalStorage("otwize-avatar", "", { raw: true });
   const [avatarError, setAvatarError] = useState(false);
+  const [avatarStyle, setAvatarStyle] = useLocalStorage("otwize-avatar-style", DEFAULT_AVATAR_STYLE);
 
   useEffect(() => {
     setAvatarError(false);
@@ -145,6 +148,7 @@ function App() {
 
   // ===== POMODORO & AI PLANNER =====
   const [focusLog, addFocusMinutes, setFocusLog] = useFocusLog();
+  const { unlocked, setUnlocked, fresh: newBadges, dismissFresh } = useBadges(tasks, focusLog);
   const pomodoro = usePomodoro({
     onFocusComplete: (minutes, taskId) => {
       addFocusMinutes(minutes);
@@ -183,16 +187,20 @@ function App() {
     setName("OTWIZE User");
     setEmail("");
     setAvatarUrl("");
+    setAvatarStyle(DEFAULT_AVATAR_STYLE);
+    setUnlocked({});
     setAuthPage("landing");
   }
 
   const sync = useCloudSync({
     active: authPage === "app",
-    data: { name, avatar: avatarUrl, tasks, focusLog },
+    data: { name, avatar: avatarUrl, avatarStyle, badges: unlocked, tasks, focusLog },
     apply: (remote) => {
       setName(remote.name);
       setEmail(remote.email);
       setAvatarUrl(remote.avatar || "");
+      setAvatarStyle(remote.avatarStyle || DEFAULT_AVATAR_STYLE);
+      setUnlocked(remote.badges || {});
       setTasks(remote.tasks);
       setFocusLog(remote.focusLog);
     },
@@ -241,7 +249,13 @@ function App() {
     switch (activePage) {
       case "My Tasks":
         return (
-          <TasksPage tasks={tasks} onAdd={addTask} taskHandlers={taskHandlers} />
+          <TasksPage
+            tasks={tasks}
+            onAdd={addTask}
+            taskHandlers={taskHandlers}
+            focusLog={focusLog}
+            unlocked={unlocked}
+          />
         );
       case "Calendar":
         return (
@@ -274,6 +288,10 @@ function App() {
             avatarError={avatarError}
             setAvatarError={setAvatarError}
             avatarLetter={avatarLetter}
+            avatarStyle={avatarStyle}
+            setAvatarStyle={setAvatarStyle}
+            unlocked={unlocked}
+            onNavigate={setActivePage}
           />
         );
       case "Settings":
@@ -350,6 +368,7 @@ function App() {
           setDarkMode={setDarkMode}
           avatarLetter={avatarLetter}
           avatarUrl={avatarError ? "" : avatarUrl}
+          avatarStyle={avatarStyle}
         />
 
         {sync.error && <div className="notice-message">{sync.error}</div>}
@@ -378,6 +397,16 @@ function App() {
         {deleted && (
           <div className="notice-message undo-toast">
             Tugas dihapus. <button className="text-btn" onClick={undoDelete}>Urungkan</button>
+          </div>
+        )}
+
+        {newBadges.length > 0 && (
+          <div className="notice-message badge-toast" role="status">
+            🎉 Badge baru:{" "}
+            {newBadges.length > 2
+              ? `${newBadges.length} badge terbuka!`
+              : newBadges.map((b) => `${b.icon} ${b.title}`).join(", ")}{" "}
+            <button className="text-btn" onClick={dismissFresh}>Tutup</button>
           </div>
         )}
 

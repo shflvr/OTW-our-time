@@ -8,6 +8,8 @@ export function usePomodoro({ onFocusComplete } = {}) {
   const [running, setRunning] = useState(false);
   const [endTime, setEndTime] = useState(null);
   const [message, setMessage] = useState("");
+  // Penanda sesi yang baru selesai: { kind: "focus" | "long" | "break", at }
+  const [lastFinish, setLastFinish] = useState(null);
   const [completedSessions, setCompletedSessions] = useLocalStorage(
     "otwize-pomodoro-sessions",
     0
@@ -35,15 +37,18 @@ export function usePomodoro({ onFocusComplete } = {}) {
         setCompletedSessions(next);
 
         if (next % 4 === 0) {
+          setLastFinish({ kind: "long", at: Date.now() });
           setMode("Long Break");
           setSeconds(pomodoroModes["Long Break"]);
           setMessage("Empat sesi fokus selesai! Saatnya istirahat panjang. 🎉");
         } else {
+          setLastFinish({ kind: "focus", at: Date.now() });
           setMode("Short Break");
           setSeconds(pomodoroModes["Short Break"]);
           setMessage("Sesi fokus selesai! Saatnya istirahat sebentar. ☕");
         }
       } else {
+        setLastFinish({ kind: "break", at: Date.now() });
         setMode("Focus");
         setSeconds(pomodoroModes.Focus);
         setMessage("Waktu istirahat selesai. Siap fokus kembali? 🍅");
@@ -114,6 +119,7 @@ export function usePomodoro({ onFocusComplete } = {}) {
     running,
     message,
     completedSessions,
+    lastFinish,
     changeMode,
     start,
     pause,

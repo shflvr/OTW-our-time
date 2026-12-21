@@ -1,0 +1,109 @@
+/* ===== My Tasks: kolom utama + kolom progres ===== */
+.tasks-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  gap: 22px;
+  align-items: start;
+}
+.tasks-main { min-width: 0; }
+.tasks-side { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+@media (max-width: 1100px) {
+  .tasks-layout { grid-template-columns: 1fr; }
+  .tasks-side { position: static; }
+}
+
+/* ===== Profile: layout dua kolom ===== */
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.profile-layout .profile-panel { max-width: none; margin: 0; }
+.profile-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+.insight-card h3 { font-size: 17px; }
+.insight-sub { margin-top: 4px; color: var(--muted); font-size: 13px; }
+.insight-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.insight-count { color: var(--muted); font-size: 13px; font-weight: 700; }
+
+/* 1. kartu statistik (nama kelas beda dari .stat-card milik Dashboard) */
+.progress-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.progress-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 18px 10px; text-align: center; }
+.progress-stat-icon { font-size: 22px; }
+.progress-stat strong { font-size: 30px; line-height: 1.1; color: var(--ink); }
+.progress-stat small { color: var(--muted); font-size: 13px; }
+
+/* 2. badge */
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; margin-top: 14px; }
+.badge-item {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 8px;
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--cream-light);
+  text-align: center; transition: transform 0.15s ease;
+}
+.badge-item strong { font-size: 13px; color: var(--ink); }
+.badge-item small { color: var(--muted); font-size: 12px; }
+.badge-icon { font-size: 30px; }
+.badge-item.unlocked { border-color: var(--teal); background: var(--teal-soft); }
+.badge-item.unlocked:hover { transform: translateY(-2px); }
+.badge-item.unlocked small { color: var(--teal-dark); font-weight: 700; }
+.badge-item.locked { opacity: 0.55; }
+.badge-item.locked .badge-icon { filter: grayscale(1); }
+
+/* 3. heatmap */
+.heatmap-scroll { margin-top: 14px; overflow-x: auto; padding-bottom: 4px; }
+.heatmap { display: flex; gap: 4px; width: max-content; }
+.heatmap-days, .heatmap-col { display: flex; flex-direction: column; gap: 4px; }
+.heatmap-days span { height: 18px; padding-right: 6px; color: var(--muted); font-size: 11px; line-height: 18px; }
+.heat-cell { display: block; width: 18px; height: 18px; border-radius: 4px; background: var(--cream-dark); }
+.heat-cell.level-1 { background: #bcdcf2; }
+.heat-cell.level-2 { background: #7fbbe4; }
+.heat-cell.level-3 { background: #3f8fc6; }
+.heat-cell.level-4 { background: #1d5a86; }
+.dark-mode .heat-cell.level-1 { background: #264b66; }
+.dark-mode .heat-cell.level-2 { background: #347299; }
+.dark-mode .heat-cell.level-3 { background: #4f9fd3; }
+.dark-mode .heat-cell.level-4 { background: #8cc9f1; }
+.heat-cell.future { background: transparent; }
+.heat-cell.today { outline: 2px solid var(--orange); outline-offset: 1px; }
+.heat-cell:not(.future) { cursor: pointer; }
+.heat-cell.selected { outline: 2px solid var(--ink); outline-offset: 1px; }
+.heatmap-detail { min-height: 20px; margin-top: 10px; color: var(--ink); font-size: 13px; }
+.heatmap-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 10px; color: var(--muted); }
+.heatmap-legend .heat-cell { width: 14px; height: 14px; }
+.heatmap-legend small { margin: 0 4px; }
+
+/* 4. kustomisasi avatar */
+.custom-row { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.custom-label { color: var(--muted); font-size: 13px; font-weight: 700; }
+.swatch-list, .chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { width: 30px; height: 30px; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
+.swatch.active { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chip {
+  min-height: 34px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--cream-light); color: var(--ink); font-size: 13px; cursor: pointer;
+}
+.chip-emoji { padding: 4px 9px; font-size: 18px; }
+.chip.active { border-color: var(--teal); background: var(--teal-soft); font-weight: 700; }
+
+.profile-avatar-wrap { display: flex; justify-content: center; margin-bottom: 14px; }
+
+@media (max-width: 1100px) {
+  .profile-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .progress-stats { gap: 8px; }
+  .progress-stat strong { font-size: 24px; }
+}
+
+/* avatar: pratinjau & ringkasan badge di Profile */
+.avatar-preview { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.avatar-preview span.preview-name { color: var(--muted); font-size: 13px; }
+.badge-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.badge-strip-item {
+  display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--teal);
+  border-radius: 12px; background: var(--teal-soft); font-size: 22px;
+}
+.badge-strip-empty { color: var(--muted); font-size: 14px; margin-top: 12px; }
+.badge-toast { position: fixed; bottom: 20px; right: 20px; z-index: 50; }
+.undo-toast + .badge-toast { bottom: 76px; }

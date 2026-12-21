@@ -1,4 +1,7 @@
 import { useState } from "react";
+import Avatar from "../Avatar";
+import AvatarCustomizer from "../profile/AvatarCustomizer";
+import BadgeStrip from "../profile/BadgeStrip";
 
 const AVATAR_SIZE = 256;
 
@@ -12,6 +15,10 @@ export default function ProfilePage({
   avatarError,
   setAvatarError,
   avatarLetter,
+  avatarStyle,
+  setAvatarStyle,
+  unlocked,
+  onNavigate,
 }) {
   const [notice, setNotice] = useState("");
 
@@ -56,18 +63,17 @@ export default function ProfilePage({
         <p>Kelola informasi profilmu di sini.</p>
       </div>
 
+      <div className="profile-layout">
       <section className="panel profile-panel">
-        <div className="profile-avatar">
-          {avatarUrl && !avatarError ? (
-            <img
-              src={avatarUrl}
-              alt={name}
-              className="profile-avatar-img"
-              onError={() => setAvatarError(true)}
-            />
-          ) : (
-            avatarLetter
-          )}
+        <div className="profile-avatar-wrap">
+          <Avatar
+            url={avatarUrl && !avatarError ? avatarUrl : ""}
+            onImageError={() => setAvatarError(true)}
+            letter={avatarLetter}
+            style={avatarStyle}
+            size={96}
+            alt={name}
+          />
         </div>
 
         <div className="profile-avatar-actions">
@@ -129,6 +135,17 @@ export default function ProfilePage({
           Perubahan profil &amp; foto tersimpan di browser ini.
         </p>
       </section>
+
+      <div className="profile-side">
+        <AvatarCustomizer
+          avatarStyle={avatarStyle}
+          setAvatarStyle={setAvatarStyle}
+          photoUrl={avatarUrl && !avatarError ? avatarUrl : ""}
+          letter={avatarLetter}
+        />
+        <BadgeStrip unlocked={unlocked} onNavigate={onNavigate} />
+      </div>
+      </div>
     </>
   );
 }

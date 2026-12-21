@@ -1,0 +1,225 @@
+/* Gaya bersama untuk semua kucing (Profile & Pomodoro) */
+
+.cat-bubble {
+  position: relative;
+  min-height: 40px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--cream-card);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.cat-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--cream-card);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.cat-stage {
+  position: relative;
+  width: 100%;
+  max-width: 250px;
+  margin-top: 6px;
+}
+
+.cat-hit {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 24px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cat-hit:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 4px;
+}
+
+.cat-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transition: transform 0.2s ease;
+}
+
+.cat-hit:hover .cat-svg {
+  transform: translateY(-3px);
+}
+
+.cat-hit:active .cat-svg {
+  transform: scale(0.97);
+}
+
+/* ---------- animasi ---------- */
+.cat-tail {
+  transform-origin: 166px 232px;
+  animation: cat-wag 3s ease-in-out infinite;
+}
+
+.cat-happy .cat-tail,
+.cat-cheer .cat-tail {
+  animation-duration: 0.5s;
+}
+
+.cat-sleep .cat-tail {
+  animation-duration: 7s;
+}
+
+.cat-ear-left {
+  transform-origin: 88px 80px;
+  animation: cat-twitch 6s ease-in-out infinite;
+}
+
+.cat-head {
+  transform-origin: 120px 190px;
+}
+
+.cat-happy .cat-head {
+  animation: cat-tilt 0.9s ease-in-out 2;
+}
+
+.cat-sleep .cat-head {
+  transform: rotate(-4deg);
+}
+
+.cat-body {
+  transform-origin: 120px 262px;
+}
+
+.cat-sleep .cat-body {
+  animation: cat-breathe 3.4s ease-in-out infinite;
+}
+
+.cat-cheer {
+  transform-origin: 120px 262px;
+  animation: cat-jump 0.7s ease-in-out infinite;
+}
+
+.cat-eyes {
+  transform-origin: 120px 122px;
+  transition: transform 0.08s ease;
+}
+
+.cat-eyes.blink {
+  transform: scaleY(0.08);
+}
+
+.cat-chew {
+  transform-origin: 120px 154px;
+  animation: cat-chew 0.35s ease-in-out infinite;
+}
+
+.cat-fish {
+  transform-origin: 120px 190px;
+  animation: cat-nibble 1.8s ease-in forwards;
+}
+
+.cat-zzz text {
+  opacity: 0;
+  animation: cat-z 3.2s ease-in-out infinite;
+}
+
+.cat-zzz .z2 {
+  animation-delay: 0.8s;
+}
+
+.cat-zzz .z3 {
+  animation-delay: 1.6s;
+}
+
+.cat-hearts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cat-heart {
+  position: absolute;
+  top: 28%;
+  font-size: 22px;
+  animation: cat-heart-up 1.2s ease-out both;
+}
+
+@keyframes cat-wag {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(9deg); }
+}
+
+@keyframes cat-twitch {
+  0%, 90%, 100% { transform: rotate(0); }
+  93% { transform: rotate(-9deg); }
+  96% { transform: rotate(3deg); }
+}
+
+@keyframes cat-tilt {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-5deg); }
+}
+
+@keyframes cat-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025, 1.04); }
+}
+
+@keyframes cat-jump {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-22px) scale(0.97, 1.04); }
+  65% { transform: translateY(0) scale(1.04, 0.95); }
+}
+
+@keyframes cat-chew {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.35); }
+}
+
+@keyframes cat-nibble {
+  0% { transform: scale(1); opacity: 1; }
+  80% { transform: scale(0.25); opacity: 1; }
+  100% { transform: scale(0); opacity: 0; }
+}
+
+@keyframes cat-z {
+  0% { opacity: 0; transform: translateY(8px); }
+  30%, 60% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+
+@keyframes cat-heart-up {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(-90px) scale(1.15); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-tail,
+  .cat-ear-left,
+  .cat-head,
+  .cat-body,
+  .cat-cheer,
+  .cat-chew,
+  .cat-fish,
+  .cat-zzz text,
+  .cat-heart {
+    animation: none !important;
+  }
+
+  .cat-zzz text,
+  .cat-heart {
+    opacity: 1;
+  }
+}

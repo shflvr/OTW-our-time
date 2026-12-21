@@ -57,12 +57,19 @@ router.post("/auth/login", async (req, res) => {
 
 router.get("/data", auth, async (req, res) => {
   const id = [req.userId];
-  const [[user]] = await pool.execute("SELECT name, email, avatar FROM users WHERE id = ?", id);
+  const [[user]] = await pool.execute("SELECT name, email, avatar, avatar_style, badges FROM users WHERE id = ?", id);
   if (!user) return res.status(401).json({ error: "Akun tidak ditemukan." });
   const [tasks] = await pool.execute("SELECT * FROM tasks WHERE user_id = ? ORDER BY id", id);
   const [logs] = await pool.execute("SELECT log_date, minutes FROM focus_logs WHERE user_id = ?", id);
+  const parse = (v) => {
+    try { return JSON.parse(v); } catch { return null; }
+  };
   res.json({
-    ...user,
+    name: user.name,
+    email: user.email,
+    avatar: user.avatar,
+    avatarStyle: parse(user.avatar_style),
+    badges: parse(user.badges) || {},
     tasks: tasks.map((t) => ({
       id: t.id, title: t.title, time: t.time_range, tag: t.tag,
       deadline: t.deadline || "", done: Boolean(t.done), doneAt: t.done_at,
@@ -74,14 +81,18 @@ router.get("/data", auth, async (req, res) => {
 
 // Simpan seluruh data milik user (yang terakhir menyimpan yang dipakai)
 router.put("/data", auth, async (req, res) => {
-  const { name, avatar, tasks, focusLog } = req.body || {};
+  const { name, avatar, avatarStyle, badges, tasks, focusLog } = req.body || {};
   if (!Array.isArray(tasks) || tasks.length > 1000) {
     return res.status(400).json({ error: "Data tugas tidak valid." });
   }
   const uid = req.userId;
+  const asJson = (v, max) => {
+    const text = v && typeof v === "object" && !Array.isArray(v) ? JSON.stringify(v) : null;
+    return text && text.length <= max ? text : null;
+  };
   await transaction(async (db) => {
-    await db.execute("UPDATE users SET name = COALESCE(NULLIF(?, ''), name), avatar = ? WHERE id = ?", [
-      String(name || "").slice(0, 100), avatar || null, uid,
+    await db.execute("UPDATE users SET name = COALESCE(NULLIF(?, ''), name), avatar = ?, avatar_style = ?, badges = ? WHERE id = ?", [
+      String(name || "").slice(0, 100), avatar || null, asJson(avatarStyle, 200), asJson(badges, 2000), uid,
     ]);
     await db.execute("DELETE FROM tasks WHERE user_id = ?", [uid]);
     for (const t of tasks) {

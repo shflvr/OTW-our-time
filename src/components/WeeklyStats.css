@@ -1,12 +1,12 @@
 .weekly-summary { display: flex; gap: 32px; margin-bottom: 16px; flex-wrap: wrap; }
 .weekly-summary strong { display: block; font-size: 1.8rem; line-height: 1.1; }
 .weekly-summary small { opacity: 0.7; }
-.streak-badge { font-weight: 700; font-size: 0.85rem; padding: 6px 12px; border-radius: 999px; background: rgba(249, 115, 22, 0.15); }
+.streak-badge { font-weight: 700; font-size: 0.85rem; padding: 6px 12px; border-radius: 999px; background: rgba(238,155,95, 0.15); }
 .weekly-chart { display: flex; align-items: stretch; gap: 10px; height: 170px; }
 .weekly-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .weekly-bar-col small { font-size: 0.7rem; opacity: 0.7; min-height: 1em; }
 .weekly-bar-col span { font-size: 0.75rem; opacity: 0.7; }
 .weekly-bar-col.today span { font-weight: 700; opacity: 1; }
 .weekly-bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.weekly-bar { width: 100%; max-width: 36px; min-height: 4px; border-radius: 8px 8px 4px 4px; background: var(--accent, #f97316); transition: height 0.3s; }
+.weekly-bar { width: 100%; max-width: 36px; min-height: 4px; border-radius: 8px 8px 4px 4px; background: var(--accent, #ee9b5f); transition: height 0.3s; }
 .plan-reason { display: block; margin-top: 4px; opacity: 0.75; }

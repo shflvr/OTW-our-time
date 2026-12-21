@@ -1,4 +1,5 @@
 import { pomodoroModes } from "../../data/constants";
+import PomodoroCat from "./PomodoroCat";
 
 const RING_RADIUS = 116;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -37,7 +38,8 @@ export default function PomodoroPage({ pomodoro }) {
         </p>
       </div>
 
-      <section className="pomodoro-panel">
+      <section className="pomodoro-panel pomodoro-split">
+        <div className="pomodoro-main">
         <div className="pomodoro-label">
           <span className="pomodoro-status">
             {running ? "● TIMER RUNNING" : "● READY WHEN YOU ARE"}
@@ -100,6 +102,9 @@ export default function PomodoroPage({ pomodoro }) {
         </div>
 
         {message && <div className="pomodoro-message"> {message}</div>}
+        </div>
+
+        <PomodoroCat pomodoro={pomodoro} progress={progress} />
       </section>
 
       <div className="pomodoro-info-grid">

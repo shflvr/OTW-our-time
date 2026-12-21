@@ -1,9 +1,10 @@
 import { useState } from "react";
 import TaskCard from "../TaskCard";
+import ProgressInsights from "../progress/ProgressInsights";
 import { filterAndSortTasks } from "../../utils/taskUtils";
 import { isInvalidRange } from "../../utils/timeUtils";
 
-export default function TasksPage({ tasks, onAdd, taskHandlers }) {
+export default function TasksPage({ tasks, onAdd, taskHandlers, focusLog, unlocked }) {
   // Form tambah tugas
   const [title, setTitle] = useState("");
   const [start, setStart] = useState("");
@@ -48,6 +49,8 @@ export default function TasksPage({ tasks, onAdd, taskHandlers }) {
         <p>Tambah, cari, dan selesaikan tugasmu.</p>
       </div>
 
+      <div className="tasks-layout">
+      <div className="tasks-main">
       <section className="panel add-task-panel">
         <h3>+ Add a new task</h3>
 
@@ -163,6 +166,16 @@ export default function TasksPage({ tasks, onAdd, taskHandlers }) {
           </div>
         )}
       </section>
+      </div>
+
+      <aside className="tasks-side" aria-label="Progres belajar">
+        <ProgressInsights
+          tasks={tasks}
+          focusLog={focusLog}
+          unlocked={unlocked}
+        />
+      </aside>
+      </div>
     </>
   );
 }
