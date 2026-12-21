@@ -1,6 +1,9 @@
 import pkg from "../../../package.json";
 
+import { useState } from "react";
+
 export default function SettingsPage({ darkMode, setDarkMode }) {
+  const [permission, setPermission] = useState(window.Notification?.permission || "unsupported");
   return (
     <>
       <div className="page-intro">
@@ -25,6 +28,22 @@ export default function SettingsPage({ darkMode, setDarkMode }) {
           >
             <span />
           </button>
+        </div>
+
+        <div className="setting-row">
+          <div>
+            <h3>Pengingat deadline</h3>
+            <p>Muncul selama OTWIZE terbuka di browser.</p>
+          </div>
+          {permission === "default" ? (
+            <button className="secondary-btn" onClick={() => Notification.requestPermission().then(setPermission)}>
+              Aktifkan
+            </button>
+          ) : (
+            <span className="version-label">
+              {{ granted: "Aktif", denied: "Diblokir browser" }[permission] || "Tidak didukung"}
+            </span>
+          )}
         </div>
 
         <div className="setting-row">

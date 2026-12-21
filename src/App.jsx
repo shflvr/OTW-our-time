@@ -60,6 +60,7 @@ function App() {
   const [editEnd, setEditEnd] = useState("");
   const [editTag, setEditTag] = useState("Academic");
   const [editDeadline, setEditDeadline] = useState("");
+  const [editRepeat, setEditRepeat] = useState("none");
   const [editError, setEditError] = useState("");
 
   function startEditTask(task) {
@@ -68,6 +69,7 @@ function App() {
     setEditTitle(task.title);
     setEditTag(task.tag);
     setEditDeadline(task.deadline || "");
+    setEditRepeat(task.repeat || "none");
     setEditStart(start);
     setEditEnd(end);
     setEditError("");
@@ -87,6 +89,7 @@ function App() {
       time: formatTimeRange(editStart, editEnd),
       tag: editTag,
       deadline: editDeadline,
+      repeat: editRepeat,
     });
     setEditError("");
     setEditingTask(null);
@@ -110,12 +113,30 @@ function App() {
   }
 
   function handleDeleteTask(id) {
+    setDeleted(tasks.find((t) => t.id === id));
     deleteTask(id);
     setReadNotifications((prev) => prev.filter((taskId) => taskId !== id));
     if (editingTask === id) setEditingTask(null);
   }
 
+  const [deleted, setDeleted] = useState(null);
+  useEffect(() => {
+    if (!deleted) return;
+    const timer = setTimeout(() => setDeleted(null), 6000);
+    return () => clearTimeout(timer);
+  }, [deleted]);
+
+  function undoDelete() {
+    setTasks((prev) => [...prev, deleted].sort((a, b) => a.id - b.id));
+    setDeleted(null);
+  }
+
   const taskHandlers = {
+    onFocus: (task) => {
+      pomodoro.startFocus(task.title, task.id);
+      setActivePage("Pomodoro");
+    },
+    onSubtasks: (id, subtasks) => updateTask(id, { subtasks }),
     onToggle: toggleTask,
     onEdit: startEditTask,
     onDelete: handleDeleteTask,
@@ -123,7 +144,25 @@ function App() {
 
   // ===== POMODORO & AI PLANNER =====
   const [focusLog, addFocusMinutes, setFocusLog] = useFocusLog();
-  const pomodoro = usePomodoro({ onFocusComplete: addFocusMinutes });
+  const pomodoro = usePomodoro({
+    onFocusComplete: (minutes, taskId) => {
+      addFocusMinutes(minutes);
+      setTasks((prev) =>
+        prev.map((t) => (t.id === taskId ? { ...t, focusMinutes: (t.focusMinutes || 0) + minutes } : t))
+      );
+    },
+  });
+
+  // Pengingat deadline: sekali per hari untuk tiap tugas, selama aplikasi terbuka
+  useEffect(() => {
+    if (authPage !== "app" || window.Notification?.permission !== "granted") return;
+    const key = `otwize-reminded-${todayString}`;
+    const sent = JSON.parse(localStorage.getItem(key) || "[]");
+    const fresh = tasks.filter((t) => isUrgent(t) && !sent.includes(t.id));
+    if (!fresh.length) return;
+    new Notification("OTWIZE: deadline dekat", { body: fresh.map((t) => t.title).join(", ") });
+    localStorage.setItem(key, JSON.stringify([...sent, ...fresh.map((t) => t.id)]));
+  }, [authPage, tasks, todayString]);
 
   const planner = useStudyPlanner({
     tasks,
@@ -330,7 +369,15 @@ function App() {
           editDeadline={editDeadline}
           setEditDeadline={setEditDeadline}
           editError={editError}
+          editRepeat={editRepeat}
+          setEditRepeat={setEditRepeat}
         />
+
+        {deleted && (
+          <div className="notice-message undo-toast">
+            Tugas dihapus. <button className="text-btn" onClick={undoDelete}>Urungkan</button>
+          </div>
+        )}
 
         <footer className="app-footer">Made with ✦ by OTWIZE Team</footer>
       </main>

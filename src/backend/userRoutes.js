@@ -66,6 +66,7 @@ router.get("/data", auth, async (req, res) => {
     tasks: tasks.map((t) => ({
       id: t.id, title: t.title, time: t.time_range, tag: t.tag,
       deadline: t.deadline || "", done: Boolean(t.done), doneAt: t.done_at,
+      focusMinutes: t.focus_minutes, repeat: t.repeat_type, subtasks: JSON.parse(t.subtasks || "[]"),
     })),
     focusLog: Object.fromEntries(logs.map((l) => [l.log_date, l.minutes])),
   });
@@ -84,9 +85,10 @@ router.put("/data", auth, async (req, res) => {
     ]);
     await db.execute("DELETE FROM tasks WHERE user_id = ?", [uid]);
     for (const t of tasks) {
-      await db.execute("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
+      await db.execute("INSERT INTO tasks (user_id, id, title, time_range, tag, deadline, done, done_at, focus_minutes, subtasks, repeat_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
         uid, t.id, String(t.title).slice(0, 200), t.time, t.tag,
         t.deadline || null, t.done ? 1 : 0, t.doneAt || null,
+        t.focusMinutes || 0, JSON.stringify(t.subtasks || []), t.repeat || "none",
       ]);
     }
     await db.execute("DELETE FROM focus_logs WHERE user_id = ?", [uid]);

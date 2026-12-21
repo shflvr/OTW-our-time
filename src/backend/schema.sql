@@ -18,6 +18,9 @@ CREATE TABLE IF NOT EXISTS tasks (
   deadline DATE NULL,
   done TINYINT(1) NOT NULL DEFAULT 0,
   done_at DATE NULL,
+  focus_minutes INT NOT NULL DEFAULT 0,
+  subtasks TEXT NULL,
+  repeat_type VARCHAR(10) NOT NULL DEFAULT 'none',
   PRIMARY KEY (user_id, id),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

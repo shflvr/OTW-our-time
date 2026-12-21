@@ -13,6 +13,7 @@ export function usePomodoro({ onFocusComplete } = {}) {
     0
   );
 
+  const taskIdRef = useRef(null);
   const finishedRef = useRef(false);
   const sessionsRef = useRef(completedSessions);
   const onCompleteRef = useRef(onFocusComplete);
@@ -28,7 +29,7 @@ export function usePomodoro({ onFocusComplete } = {}) {
       setEndTime(null);
 
       if (mode === "Focus") {
-        onCompleteRef.current?.(Math.round(pomodoroModes.Focus / 60));
+        onCompleteRef.current?.(Math.round(pomodoroModes.Focus / 60), taskIdRef.current);
 
         const next = sessionsRef.current + 1;
         setCompletedSessions(next);
@@ -61,6 +62,7 @@ export function usePomodoro({ onFocusComplete } = {}) {
   }, [running, endTime, mode, setCompletedSessions]);
 
   function changeMode(nextMode) {
+    taskIdRef.current = null;
     setRunning(false);
     setEndTime(null);
     finishedRef.current = false;
@@ -96,7 +98,8 @@ export function usePomodoro({ onFocusComplete } = {}) {
   }
 
   // Dipakai AI planner setelah user menyetujui usulan "mulai fokus"
-  function startFocus(title) {
+  function startFocus(title, taskId = null) {
+    taskIdRef.current = taskId;
     finishedRef.current = false;
     setMode("Focus");
     setSeconds(pomodoroModes.Focus);

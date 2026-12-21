@@ -10,6 +10,7 @@ export default function TasksPage({ tasks, onAdd, taskHandlers }) {
   const [end, setEnd] = useState("");
   const [tag, setTag] = useState("Academic");
   const [deadline, setDeadline] = useState("");
+  const [repeat, setRepeat] = useState("none");
   const [notice, setNotice] = useState("");
 
   // Pencarian & filter
@@ -30,7 +31,8 @@ export default function TasksPage({ tasks, onAdd, taskHandlers }) {
       return;
     }
 
-    onAdd({ title: title.trim(), start, end, tag, deadline });
+    onAdd({ title: title.trim(), start, end, tag, deadline, repeat });
+    setRepeat("none");
 
     setTitle("");
     setStart("");
@@ -100,6 +102,12 @@ export default function TasksPage({ tasks, onAdd, taskHandlers }) {
             aria-label="Deadline"
             required
           />
+
+          <select value={repeat} onChange={(e) => setRepeat(e.target.value)} aria-label="Pengulangan">
+              <option value="none">Tidak berulang</option>
+              <option value="daily">Setiap hari</option>
+              <option value="weekly">Setiap minggu</option>
+            </select>
 
           <button className="primary-btn" type="submit">
             Add Task +

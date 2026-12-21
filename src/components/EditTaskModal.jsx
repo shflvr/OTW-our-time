@@ -1,4 +1,4 @@
-export default function EditTaskModal({ editingTask, setEditingTask, saveEditTask, editTitle, setEditTitle, editStart, setEditStart, editEnd, setEditEnd, editTag, setEditTag, editDeadline, setEditDeadline, editError }) {
+export default function EditTaskModal({ editingTask, setEditingTask, saveEditTask, editTitle, setEditTitle, editStart, setEditStart, editEnd, setEditEnd, editTag, setEditTag, editDeadline, setEditDeadline, editError, editRepeat, setEditRepeat }) {
   if (editingTask === null) return null;
   return (
           <div
@@ -72,6 +72,13 @@ export default function EditTaskModal({ editingTask, setEditingTask, saveEditTas
                 onChange={(e) => setEditDeadline(e.target.value)}
                 required
               />
+
+              <label>Pengulangan</label>
+              <select value={editRepeat} onChange={(e) => setEditRepeat(e.target.value)} aria-label="Pengulangan">
+              <option value="none">Tidak berulang</option>
+              <option value="daily">Setiap hari</option>
+              <option value="weekly">Setiap minggu</option>
+            </select>
 
               <div className="edit-actions">
                 <button
